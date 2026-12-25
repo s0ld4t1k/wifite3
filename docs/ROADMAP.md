@@ -13,8 +13,8 @@
 ## 0.2 — polish
 
 - [ ] Resume session из TUI (`--resume` уже есть в classic)
-- [ ] Настройки в `~/.config/wifite3/config.toml`
-- [ ] Экспорт scan/attack отчёта (JSON/HTML)
+- [x] Настройки в `~/.config/wifite3/config.toml`
+- [x] Экспорт scan/attack отчёта (JSON/HTML) — клавиша `e`
 - [ ] Улучшенный per-target прогресс для реальных атак
 - [x] Скриншоты в README
 - [ ] GIF-демонстрация в README

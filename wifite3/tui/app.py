@@ -31,6 +31,8 @@ except Exception:  # pragma: no cover - keeps older Textual usable
     Theme = None  # type: ignore[assignment]
 
 from .. import system
+from . import config_file
+from .export import export as export_report
 from ..bridge import (
     INPUT_BRIDGE,
     TAP,
@@ -104,6 +106,7 @@ class Wifite3App(App[None]):
         Binding("n", "clear_selection", "clear selection", show=False),
         Binding("escape", "clear_filter", "clear filter", show=False),
         Binding("r", "refresh_interfaces", "refresh adapters", show=False),
+        Binding("e", "export", "export report", show=False),
     ]
 
     def __init__(
@@ -238,6 +241,7 @@ class Wifite3App(App[None]):
         self._rebuild_table()
         table.focus()
 
+        self._apply_saved_config()
         self._update_stats()
         if self.demo:
             self.query_one("#interface", Select).set_options([("demo0  simulated adapter", "demo0")])
@@ -263,7 +267,68 @@ class Wifite3App(App[None]):
             self.refresh()
         self.set_interval(1.0, self._tick)
 
+    # -- saved preferences (~/.config/wifite3/config.toml) ---------------- #
+
+    _TOGGLE_KEYS = (
+        "pmkid", "handshake", "wps", "wep", "wpa3",
+        "pmkid-only", "no-deauth", "random-mac", "kill",
+    )
+    _BANDS = {"2.4", "5", "all"}
+    _SCAN_TIMES = {"0", "30", "60", "120", "300"}
+
+    def _apply_saved_config(self) -> None:
+        """Seed the sidebar from the saved config; CLI args still win."""
+        cfg = config_file.load()
+        if not cfg:
+            return
+        band = str(cfg.get("band", ""))
+        if band in self._BANDS:
+            try:
+                self.query_one("#band", Select).value = band
+            except Exception:
+                pass
+        scan_time = str(cfg.get("scan_time", ""))
+        if scan_time in self._SCAN_TIMES:
+            try:
+                self.query_one("#scan-time", Select).value = scan_time
+            except Exception:
+                pass
+        if "min_power" in cfg:
+            try:
+                self.query_one("#min-power", Input).value = str(int(cfg["min_power"]))
+            except (ValueError, TypeError, Exception):
+                pass
+        # A wordlist passed on the command line takes precedence.
+        if not self.initial_wordlist and cfg.get("wordlist"):
+            try:
+                self.query_one("#wordlist", Input).value = str(cfg["wordlist"])
+            except Exception:
+                pass
+        for key in self._TOGGLE_KEYS:
+            if key in cfg and isinstance(cfg[key], bool):
+                try:
+                    self.query_one(f"#opt-{key}", OptionToggle).value = cfg[key]
+                except Exception:
+                    pass
+
+    def _save_config(self) -> None:
+        """Persist the current sidebar choices for next launch."""
+        try:
+            values = {
+                "band": str(self.query_one("#band", Select).value or "2.4"),
+                "scan_time": int(self.query_one("#scan-time", Select).value or 0),
+                "min_power": int(self.query_one("#min-power", Input).value or 0),
+                "wordlist": self.query_one("#wordlist", Input).value.strip(),
+            }
+            for key in self._TOGGLE_KEYS:
+                values[key] = bool(self.query_one(f"#opt-{key}", OptionToggle).value)
+        except Exception:
+            return
+        config_file.save(values)
+
     def on_unmount(self) -> None:
+        if not self.demo:
+            self._save_config()
         self._demo_stop.set()
         self._pending_attack = None
         if self.scan_runner:
@@ -366,9 +431,9 @@ class Wifite3App(App[None]):
             select.value = Select.BLANK
             info = "[#d9b164]no wireless adapter found[/]\n"
             if system.is_linux():
-                info += "[#5f6d74]check `ip link`, `rfkill list`, driver/firmware[/]"
+                info += "[#357a4e]check `ip link`, `rfkill list`, driver/firmware[/]"
             else:
-                info += "[#5f6d74]Linux is required for scanning; use --demo here[/]"
+                info += "[#357a4e]Linux is required for scanning; use --demo here[/]"
             self.query_one("#adapter-info", Static).update(info)
         self._update_attack_button()
 
@@ -388,13 +453,13 @@ class Wifite3App(App[None]):
         if adapter is None:
             return
         lines = [
-            f"[bold]{adapter.name}[/]  [#5f6d74]{adapter.driver or 'driver?'}[/]",
-            f"[#5f6d74]mode[/] {adapter.mode}   [#5f6d74]phy[/] {adapter.phy or '?'}   "
-            f"[#5f6d74]state[/] {adapter.state}",
-            f"[#5f6d74]caps[/] {adapter.capability_text}",
+            f"[bold]{adapter.name}[/]  [#357a4e]{adapter.driver or 'driver?'}[/]",
+            f"[#357a4e]mode[/] {adapter.mode}   [#357a4e]phy[/] {adapter.phy or '?'}   "
+            f"[#357a4e]state[/] {adapter.state}",
+            f"[#357a4e]caps[/] {adapter.capability_text}",
         ]
         if adapter.connected_ssid:
-            lines.append(f"[#5f6d74]linked to[/] {adapter.connected_ssid}")
+            lines.append(f"[#357a4e]linked to[/] {adapter.connected_ssid}")
         if adapter.supports_monitor is False:
             lines.append("[#d9b164]monitor mode not advertised by this phy[/]")
         self.query_one("#adapter-info", Static).update("\n".join(lines))
@@ -614,6 +679,19 @@ class Wifite3App(App[None]):
         if not self.demo:
             self.refresh_interfaces()
 
+    def action_export(self) -> None:
+        targets = list(self.targets.values())
+        if not targets:
+            self.notify("Nothing to export yet — run a scan first.", severity="warning", timeout=5)
+            return
+        try:
+            json_path, html_path = export_report(targets)
+        except Exception as exc:  # pragma: no cover - filesystem errors
+            self.notify(f"Export failed: {exc}", severity="error", timeout=6)
+            return
+        self.notify(f"Report saved: {html_path.name} (+ .json)\nin {html_path.parent}", timeout=6)
+        self._set_status(f"exported {html_path.name}")
+
     def action_quit(self) -> None:
         if self.scanning:
             self.push_screen(
@@ -777,7 +855,7 @@ class Wifite3App(App[None]):
             main.append("● ", style=ACCENT)
             main.append("scanning", style=ACCENT)
         else:
-            main.append("● ", style="#46535a")
+            main.append("● ", style="#2f6b45")
             main.append("idle", style=MUTED)
         for value, label in (
             (len(targets), "networks"),
@@ -786,13 +864,13 @@ class Wifite3App(App[None]):
             (wpa3, "WPA3"),
         ):
             main.append("   ")
-            main.append(str(value), style="bold #eef2f4")
+            main.append(str(value), style="bold #c8ffe0")
             main.append(f" {label}", style=MUTED)
 
         side = Text()
         side.append(short_time(elapsed), style="#b9c4c9")
         side.append("   sorted by ", style=FAINT)
-        side.append(SORT_LABELS.get(self.sort_column, self.sort_column), style="#8b979d")
+        side.append(SORT_LABELS.get(self.sort_column, self.sort_column), style="#4f9e6f")
         side.append(" ↓" if self.sort_reverse else " ↑", style=FAINT)
 
         self.query_one("#stats-main", Static).update(main)

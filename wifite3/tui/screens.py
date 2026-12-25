@@ -113,26 +113,28 @@ class HelpScreen(ModalScreen[None]):
     BINDINGS = [("escape", "close", "Close"), ("q", "close", "Close"), ("?", "close", "Close")]
 
     TEXT = """
-[bold #eef2f4]Key map[/]
+[bold #c8ffe0]Key map[/]
 
-[#7d8a91]SCANNING[/]
+[#4f9e6f]SCANNING[/]
   [#e0a64b]s[/]       start or stop a scan          [#e0a64b]r[/]     refresh adapters
   [#e0a64b]f[/]       filter networks              [#e0a64b]esc[/]   clear the filter
   [#e0a64b]a[/]       select all visible           [#e0a64b]n[/]     clear selection
   [#e0a64b]space[/]   select the highlighted row   [#e0a64b]enter[/] attack selected
   [#e0a64b]d[/]       full target details          [#e0a64b]?[/]     this help
-  [#e0a64b]q[/]       quit
+  [#e0a64b]e[/]       export JSON + HTML report     [#e0a64b]q[/]     quit
 
-[#7d8a91]ATTACK SCREEN[/]
+[#4f9e6f]ATTACK SCREEN[/]
   [#e0a64b]s[/]       stop the attack              [#e0a64b]esc[/]   back (asks first)
 
-[#7d8a91]TABLE[/]
+[#4f9e6f]TABLE[/]
   Click a column header to sort; click again to reverse it.
   The amber dot marks a network queued for attack.
 
-[#7d8a91]NOTES[/]
+[#4f9e6f]NOTES[/]
   [bold]--demo[/] explores the interface without a radio.
   [bold]sudo wifite3 --doctor[/] checks host tools and adapters.
+  [bold]e[/] writes wifite3-report-<time>.json/.html in the current folder.
+  Sidebar choices are remembered in [bold]~/.config/wifite3/config.toml[/].
 """
 
     def compose(self) -> ComposeResult:
@@ -228,7 +230,7 @@ class DoctorScreen(Screen[None]):
         if report.install_cmd:
             self.query_one("#doctor-summary", Static).update(
                 summary
-                + "\n[#5f6d74]install:[/] [bold "
+                + "\n[#357a4e]install:[/] [bold "
                 + GREEN
                 + "]"
                 + " ".join(report.install_cmd)
