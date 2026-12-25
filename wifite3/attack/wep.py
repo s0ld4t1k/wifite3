@@ -29,15 +29,7 @@ class AttackWEP(Attack):
         self.crack_result = None
         self.success = False
         
-        # Initialize TUI view if in TUI mode
         self.view = None
-        if OutputManager.is_tui_mode():
-            try:
-                from ..ui.attack_view import WEPAttackView
-                self.view = WEPAttackView(OutputManager.get_controller(), target)
-            except Exception:
-                # If TUI initialization fails, continue without it
-                self.view = None
 
     def run(self):
         """

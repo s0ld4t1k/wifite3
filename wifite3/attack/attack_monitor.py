@@ -17,12 +17,8 @@ import heapq
 import time
 from collections import OrderedDict, deque
 
-# TUI imports (optional)
-try:
-    from ..ui.attack_view import AttackMonitorView
-    TUI_AVAILABLE = True
-except ImportError:
-    TUI_AVAILABLE = False
+# The in-engine rich TUI was removed; the interface is the Textual app.
+TUI_AVAILABLE = False
 
 
 class AttackMonitor:
@@ -83,11 +79,9 @@ class AttackMonitor:
             'duration_seconds': 0
         }
 
-        # TUI support
+        # TUI support (the in-engine rich view was removed; stays None)
         self.tui_controller = tui_controller
         self.tui_view = None
-        if tui_controller and TUI_AVAILABLE:
-            self.tui_view = AttackMonitorView(tui_controller)
 
     def validate_dependencies(self):
         """

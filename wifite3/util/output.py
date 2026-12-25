@@ -34,46 +34,11 @@ class OutputManager:
         Returns:
             True if TUI mode is active, False if classic mode
         """
-        try:
-            if mode == 'auto':
-                if cls._check_terminal_support():
-                    try:
-                        # Try to initialize TUI mode
-                        cls._mode = 'tui'
-                        # Test that we can create a controller
-                        controller = cls.get_controller()
-                        if controller is None:
-                            raise RuntimeError("Failed to create TUI controller")
-                        return True
-                    except Exception as e:
-                        # TUI initialization failed, fall back to classic
-                        from ..util.color import Color
-                        Color.pl('{!} {O}TUI initialization failed: %s{W}' % str(e))
-                        Color.pl('{!} {O}Falling back to classic mode{W}')
-                        cls._mode = 'classic'
-                        cls._controller = None
-                        return False
-                else:
-                    cls._mode = 'classic'
-                    return False
-            elif mode == 'tui':
-                if not cls._check_terminal_support():
-                    from ..util.color import Color
-                    Color.pl('{!} {R}TUI mode requested but terminal does not support it{W}')
-                    raise RuntimeError('TUI mode not supported by terminal')
-                cls._mode = 'tui'
-                return True
-            else:  # classic
-                cls._mode = 'classic'
-                return False
-        except Exception:
-            # Any unexpected error - fall back to classic mode
-            cls._mode = 'classic'
-            cls._controller = None
-            if mode == 'tui':
-                # Re-raise if TUI was explicitly requested
-                raise
-            return False
+        # The engine only ever produces classic text output; the interactive
+        # interface is the Textual app (wifite3.tui), driven via bridge.py.
+        cls._mode = 'classic'
+        cls._controller = None
+        return False
     
     @classmethod
     def _check_terminal_support(cls):
@@ -134,89 +99,32 @@ class OutputManager:
     
     @classmethod
     def is_tui_mode(cls):
-        """
-        Check if TUI mode is active
-        
-        Returns:
-            True if TUI mode, False if classic mode
-        """
-        # If not initialized, default to classic mode (safe default)
-        if cls._mode is None:
-            cls._mode = 'classic'
-            return False
-        return cls._mode == 'tui'
-    
+        """The classic engine always emits plain text now; the interactive
+        front-end is the Textual app in ``wifite3.tui`` (see cli.py)."""
+        return False
+
     @classmethod
     def get_controller(cls):
-        """
-        Get the TUI controller instance (only in TUI mode)
-        
-        Returns:
-            TUIController instance or None if in classic mode
-        """
-        if cls._mode == 'tui' and cls._controller is None:
-            try:
-                from ..ui.tui import TUIController
-                cls._controller = TUIController()
-            except Exception as e:
-                # Failed to create controller - fall back to classic
-                from ..util.color import Color
-                Color.pl('{!} {O}Failed to create TUI controller: %s{W}' % str(e))
-                Color.pl('{!} {O}Falling back to classic mode{W}')
-                cls._mode = 'classic'
-                cls._controller = None
-        return cls._controller
-    
+        """No rich controller any more — the Textual app owns the screen."""
+        return None
+
     @classmethod
     def get_scanner_view(cls):
-        """
-        Get appropriate scanner view based on current mode
-        
-        Returns:
-            ScannerView (TUI) or ClassicScannerOutput (classic)
-        """
-        if cls.is_tui_mode():
-            from ..ui.scanner_view import ScannerView
-            return ScannerView(cls.get_controller())
-        else:
-            from ..ui.classic import ClassicScannerOutput
-            return ClassicScannerOutput()
-    
+        """Classic scanner output (the only engine-side output mode)."""
+        from ..ui.classic import ClassicScannerOutput
+        return ClassicScannerOutput()
+
     @classmethod
     def get_selector_view(cls, targets):
-        """
-        Get appropriate selector view based on current mode
-        
-        Args:
-            targets: List of Target objects to select from
-        
-        Returns:
-            SelectorView (TUI) or ClassicSelectorOutput (classic)
-        """
-        if cls.is_tui_mode():
-            from ..ui.selector_view import SelectorView
-            return SelectorView(cls.get_controller(), targets)
-        else:
-            from ..ui.classic import ClassicSelectorOutput
-            return ClassicSelectorOutput(targets)
-    
+        """Classic target selector."""
+        from ..ui.classic import ClassicSelectorOutput
+        return ClassicSelectorOutput(targets)
+
     @classmethod
     def get_attack_view(cls, target):
-        """
-        Get appropriate attack view based on current mode
-        
-        Args:
-            target: Target object being attacked
-        
-        Returns:
-            AttackView (TUI) or ClassicAttackOutput (classic)
-        """
-        if cls.is_tui_mode():
-            from ..ui.attack_view import AttackView
-            return AttackView(cls.get_controller(), target)
-        else:
-            from ..ui.classic import ClassicAttackOutput
-            return ClassicAttackOutput(target)
+        """Classic attack output."""
+        from ..ui.classic import ClassicAttackOutput
+        return ClassicAttackOutput(target)
     
     @classmethod
     def cleanup(cls):

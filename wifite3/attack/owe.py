@@ -39,14 +39,7 @@ class AttackOWE(Attack):
         self.success = False
         self.crack_result = None
 
-        # Initialize TUI view if in TUI mode
         self.view = None
-        if OutputManager.is_tui_mode():
-            try:
-                from ..ui.attack_view import OWEAttackView
-                self.view = OWEAttackView(OutputManager.get_controller(), target)
-            except Exception:
-                self.view = None
 
     def run(self):
         """

@@ -170,14 +170,12 @@ def parse_settings_args(cls, args):
         Color.pl(
             f'{{+}} {{C}}option:{{W}} ({{G}}pillage{{W}}) attack all targets after {{G}}{args.scan_time:d}{{W}}s')
 
-    # TUI settings
+    # The in-engine rich TUI was removed; the interactive interface is now the
+    # Textual app (run `wifite3` with no arguments). The engine only emits
+    # classic text, so --tui is accepted but ignored for backwards compat.
+    cls.use_tui = False
     if hasattr(args, 'use_tui') and args.use_tui:
-        cls.use_tui = True
-        Color.pl('{+} {C}option:{W} using {G}interactive TUI mode{W}')
-    elif hasattr(args, 'no_tui') and args.no_tui:
-        cls.use_tui = False
-        Color.pl('{+} {C}option:{W} using {G}classic text mode{W} (TUI disabled)')
-    # else: use_tui remains False (classic mode is default)
+        Color.pl('{!} {O}option:{W} --tui is deprecated; run {G}wifite3{W} (no args) for the TUI')
 
     # --debug is shorthand for -vvv + file logging
     if args.debug:

@@ -134,17 +134,11 @@ class Wifite:
 
         elif Configuration.pmkid_passive:
             # Passive PMKID capture mode
-            # Enable TUI by default for passive PMKID unless explicitly disabled
-            if Configuration.use_tui is None:
-                Configuration.use_tui = True
             Configuration.get_monitor_mode_interface()
             self.passive_pmkid_capture()
 
         elif Configuration.monitor_attacks:
             # Wireless attack monitoring mode
-            # Enable TUI by default for attack monitoring unless explicitly disabled
-            if Configuration.use_tui is None:
-                Configuration.use_tui = True
             Configuration.get_monitor_mode_interface()
             self.monitor_wireless_attacks()
 
@@ -1118,21 +1112,8 @@ class Wifite:
             Color.pl('')
 
         try:
-            # Create TUI controller if not in classic mode
-            tui_controller = None
-            if Configuration.use_tui:
-                try:
-                    from .ui.tui import TUIController
-                    tui_controller = TUIController()
-                except (ImportError, Exception) as e:
-                    # Fall back to classic mode if TUI fails to load
-                    Color.pl('{!} {O}Warning: TUI mode failed to load, using classic mode{W}')
-                    if Configuration.verbose > 0:
-                        Color.pl('{!} {O}TUI Error: %s{W}' % str(e))
-                    Configuration.use_tui = False
-
-            # Create and run passive PMKID attack
-            attack = AttackPassivePMKID(tui_controller=tui_controller)
+            # The engine is headless; the Textual app (wifite3.tui) is the UI.
+            attack = AttackPassivePMKID(tui_controller=None)
             attack.run()
             
         except KeyboardInterrupt:
@@ -1194,21 +1175,8 @@ class Wifite:
             Color.pl('')
 
         try:
-            # Create TUI controller if not in classic mode
-            tui_controller = None
-            if Configuration.use_tui:
-                try:
-                    from .ui.tui import TUIController
-                    tui_controller = TUIController()
-                except (ImportError, Exception) as e:
-                    # Fall back to classic mode if TUI fails to load
-                    if Configuration.verbose > 0:
-                        Color.pl('{!} {O}Warning: TUI mode unavailable, falling back to classic mode{W}')
-                        Color.pl('{!} {D}%s{W}' % str(e))
-                    Configuration.use_tui = False
-
-            # Create attack monitor
-            monitor = AttackMonitor(tui_controller=tui_controller)
+            # The engine is headless; the Textual app (wifite3.tui) is the UI.
+            monitor = AttackMonitor(tui_controller=None)
             
             # Validate dependencies before starting
             if not monitor.validate_dependencies():
