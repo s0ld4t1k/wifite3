@@ -12,7 +12,8 @@
 
 ## 0.2 — polish
 
-- [ ] Resume session из TUI (`--resume` уже есть в classic)
+- [~] Resume из TUI: экран `R` показывает взломанные сети и пойманные
+      handshake'и (докрекнуть офлайн). Полный resume атаки движком — дальше.
 - [x] Настройки в `~/.config/wifite3/config.toml`
 - [x] Экспорт scan/attack отчёта (JSON/HTML) — клавиша `e`
 - [ ] Улучшенный per-target прогресс для реальных атак

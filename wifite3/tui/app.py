@@ -51,6 +51,7 @@ from .screens import (
     DoctorScreen,
     HelpScreen,
     InputScreen,
+    ResultsScreen,
 )
 from .widgets import (
     ACCENT,
@@ -107,6 +108,7 @@ class Wifite3App(App[None]):
         Binding("escape", "clear_filter", "clear filter", show=False),
         Binding("r", "refresh_interfaces", "refresh adapters", show=False),
         Binding("e", "export", "export report", show=False),
+        Binding("R", "results", "previous results", show=False),
     ]
 
     def __init__(
@@ -691,6 +693,9 @@ class Wifite3App(App[None]):
             return
         self.notify(f"Report saved: {html_path.name} (+ .json)\nin {html_path.parent}", timeout=6)
         self._set_status(f"exported {html_path.name}")
+
+    def action_results(self) -> None:
+        self.push_screen(ResultsScreen())
 
     def action_quit(self) -> None:
         if self.scanning:

@@ -705,6 +705,40 @@ ModalScreen {
     background: #060b08;
 }
 
+/* -- results / resume -------------------------------------------------- */
+
+#results-wrap {
+    height: 1fr;
+    padding: 1 2;
+}
+
+#results-title {
+    color: #c8ffe0;
+    text-style: bold;
+    height: 1;
+}
+
+#results-summary {
+    height: auto;
+    min-height: 1;
+    color: #4f9e6f;
+    margin-bottom: 1;
+}
+
+#results-cracked {
+    height: 1fr;
+    border: none;
+    border-top: hkey #1b3a26;
+    background: #060b08;
+}
+
+#results-captured {
+    height: 1fr;
+    border: none;
+    border-top: hkey #1b3a26;
+    background: #060b08;
+}
+
 /* -- progress bar ------------------------------------------------------ */
 
 Bar {
