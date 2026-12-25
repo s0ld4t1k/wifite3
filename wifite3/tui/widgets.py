@@ -8,38 +8,92 @@ from datetime import datetime
 from typing import Any
 
 from rich.text import Text
-from textual.widgets import DataTable
+from textual.message import Message
+from textual.reactive import reactive
+from textual.widgets import DataTable, Static
 
 from ..model.target import WPSState
 
+# A quiet graphite palette. Colour is signal: amber for live/selected,
+# green for a good outcome, red for a broken or weak one.
+TEXT = "#d7dee2"
+BRIGHT = "#eef2f4"
+MUTED = "#8b979d"
+FAINT = "#5f6d74"
+DIM = "#46535a"
+ACCENT = "#e0a64b"
+GREEN = "#85b07a"
+RED = "#cf7365"
+AMBER = "#d9b164"
+STEEL = "#7f9fb0"
+
 ENC_STYLES = {
-    "WPA3": "bold magenta",
-    "WPA2": "bold cyan",
-    "WPA": "bold green",
-    "WEP": "bold red",
-    "OWE": "bold yellow",
-    "OPEN": "dim white",
-    "WPA2/WPA3": "bold magenta",
+    "WPA3": f"bold {GREEN}",
+    "WPA2": BRIGHT,
+    "WPA": f"bold {AMBER}",
+    "WEP": f"bold {RED}",
+    "OWE": STEEL,
+    "OPEN": RED,
+    "WPA2/WPA3": f"bold {GREEN}",
 }
 
 AUTH_STYLES = {
-    "SAE": "magenta",
-    "PSK": "cyan",
-    "MGT": "red",
-    "OWE": "yellow",
+    "SAE": GREEN,
+    "PSK": MUTED,
+    "MGT": STEEL,
+    "OWE": STEEL,
 }
+
+
+class OptionToggle(Static, can_focus=True):
+    """A one-line checkbox with a readable mark instead of Textual's ``X``."""
+
+    BINDINGS = [("enter,space", "toggle", "toggle")]
+    value = reactive(False)
+
+    class Changed(Message):
+        def __init__(self, toggle: "OptionToggle", value: bool) -> None:
+            self.toggle = toggle
+            self.value = value
+            super().__init__()
+
+        @property
+        def control(self) -> "OptionToggle":
+            return self.toggle
+
+    def __init__(self, label: str, value: bool = False, **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+        self._label = label
+        self.value = value
+
+    def render(self) -> Text:
+        text = Text()
+        text.append("[", style=FAINT)
+        text.append("✓" if self.value else " ", style=ACCENT if self.value else FAINT)
+        text.append("] ", style=FAINT)
+        text.append(self._label, style=TEXT if self.value else MUTED)
+        return text
+
+    def action_toggle(self) -> None:
+        self.value = not self.value
+        self.post_message(self.Changed(self, self.value))
+
+    def on_click(self) -> None:
+        self.focus()
+        self.action_toggle()
+
 
 COLUMNS: list[tuple[str, str, int | None]] = [
     ("sel", "", 2),
-    ("ssid", "SSID", 22),
+    ("ssid", "NETWORK", 26),
     ("bssid", "BSSID", 17),
     ("ch", "CH", 3),
     ("band", "BAND", 4),
-    ("enc", "ENCR", 8),
+    ("enc", "SECURITY", 8),
     ("auth", "AUTH", 6),
-    ("pwr", "PWR", 5),
+    ("pwr", "dBm", 5),
     ("wps", "WPS", 4),
-    ("cli", "CLI", 3),
+    ("cli", "CLI", 4),
 ]
 
 
@@ -50,27 +104,60 @@ def power_dbm(target: Any) -> str:
     return f"-{max(0, 100 - int(power))}"
 
 
-def signal_bar(target: Any) -> str:
+def power_style(target: Any) -> str:
     power = getattr(target, "power", 0) or 0
-    if power >= 75:
-        return "[bold green]▂▄▆█[/]"
-    if power >= 50:
-        return "[green]▂▄▆[/]"
-    if power >= 25:
-        return "[yellow]▂▄[/]"
-    if power > 0:
-        return "[red]▂[/]"
-    return "[dim]·[/]"
+    if power <= 0:
+        return FAINT
+    if power < 25:
+        return RED
+    if power < 45:
+        return AMBER
+    if power < 70:
+        return MUTED
+    return TEXT
+
+
+def signal_bar(target: Any) -> Text:
+    power = getattr(target, "power", 0) or 0
+    bar = Text()
+    levels = [
+        (75, "▂▄▆█", GREEN),
+        (50, "▂▄▆", TEXT),
+        (25, "▂▄", AMBER),
+        (1, "▂", RED),
+    ]
+    for threshold, glyphs, style in levels:
+        if power >= threshold:
+            bar.append(glyphs, style)
+            return bar
+    bar.append("····", DIM)
+    return bar
+
+
+def wps_state(target: Any) -> WPSState:
+    state = getattr(target, "wps", WPSState.NONE)
+    try:
+        return WPSState(state)
+    except Exception:
+        return WPSState.NONE
 
 
 def wps_label(target: Any) -> str:
-    state = getattr(target, "wps", WPSState.NONE)
     return {
-        WPSState.UNLOCKED: "[bold green]open[/]",
-        WPSState.LOCKED: "[yellow]lock[/]",
-        WPSState.UNKNOWN: "[dim]?[/]",
-        WPSState.NONE: "[dim]—[/]",
-    }.get(state, "[dim]—[/]")
+        WPSState.UNLOCKED: f"[{GREEN}]open[/]",
+        WPSState.LOCKED: f"[{AMBER}]locked[/]",
+        WPSState.UNKNOWN: f"[{MUTED}]?[/]",
+        WPSState.NONE: f"[{FAINT}]—[/]",
+    }.get(wps_state(target), f"[{FAINT}]—[/]")
+
+
+def wps_plain(target: Any) -> tuple[str, str]:
+    return {
+        WPSState.UNLOCKED: ("open", GREEN),
+        WPSState.LOCKED: ("locked", AMBER),
+        WPSState.UNKNOWN: ("unknown", MUTED),
+        WPSState.NONE: ("none", FAINT),
+    }.get(wps_state(target), ("none", FAINT))
 
 
 def band_label(target: Any) -> str:
@@ -96,27 +183,25 @@ def ssid_text(target: Any) -> Text:
     essid = getattr(target, "essid", None)
     known = getattr(target, "essid_known", False)
     if known and essid:
-        text = Text(essid[:26], style="bold white")
-        if getattr(target, "decloaked", False):
-            text.append(" *", style="magenta")
-        return text
-    text = Text(f"({getattr(target, 'bssid', 'hidden')})", style="dim italic")
+        text = Text(essid[:26], style=f"bold {BRIGHT}")
+    else:
+        text = Text(f"({getattr(target, 'bssid', 'hidden')})", style=f"italic {FAINT}")
     if getattr(target, "decloaked", False):
-        text.append(" *", style="magenta")
+        text.append(" *", style=ACCENT)
     return text
 
 
 def encryption_text(target: Any) -> Text:
     enc = getattr(target, "primary_encryption", None) or getattr(target, "encryption", "") or "?"
-    style = ENC_STYLES.get(enc, "white")
+    style = ENC_STYLES.get(enc, MUTED)
     if getattr(target, "wpa3_info", None) is not None and enc in {"WPA2", "WPA"}:
-        style = "magenta"
+        style = GREEN
     return Text(enc, style=style)
 
 
 def auth_text(target: Any) -> Text:
     auth = getattr(target, "primary_authentication", None) or getattr(target, "authentication", "") or "—"
-    return Text(auth, style=AUTH_STYLES.get(auth, "dim"))
+    return Text(auth, style=AUTH_STYLES.get(auth, FAINT))
 
 
 def vendor_for(bssid: str) -> str:
@@ -130,46 +215,96 @@ def vendor_for(bssid: str) -> str:
         return "unknown"
 
 
-def target_details(target: Any, selected: bool) -> Text:
-    """Rich text for the detail pane."""
-    essid = target.essid if getattr(target, "essid_known", False) else "(hidden SSID)"
-    vendor = vendor_for(target.bssid)
+def _client_names(target: Any, limit: int = 6) -> str:
     clients = getattr(target, "clients", []) or []
-    lines = Text()
-    lines.append("  " + (essid or "(hidden)") + "\n", style="bold white")
-    lines.append(f"  {target.bssid}", style="cyan")
-    lines.append(f"   vendor: {vendor}\n", style="dim")
-    lines.append(
-        f"  ch {target.channel} · {band_label(target)} GHz · {power_dbm(target)} dBm · "
-        f"{getattr(target, 'beacons', 0)} beacons\n",
-        style="white",
-    )
+    names = ", ".join(getattr(client, "station", "?") for client in clients[:limit])
+    if len(clients) > limit:
+        names += f" +{len(clients) - limit}"
+    return names
+
+
+def target_details(target: Any, selected: bool) -> Text:
+    """Rich text for the inspector pane."""
+    known = getattr(target, "essid_known", False)
+    essid = target.essid if known else ""
+    vendor = vendor_for(target.bssid)
     enc = getattr(target, "primary_encryption", target.encryption)
     auth = getattr(target, "primary_authentication", target.authentication)
-    lines.append(f"  security: {enc} / {auth}", style=ENC_STYLES.get(enc, "white"))
+    clients = getattr(target, "clients", []) or []
+
+    lines = Text()
+    lines.append(essid or "(hidden network)", style=f"bold {BRIGHT}")
+    if getattr(target, "decloaked", False):
+        lines.append("  decloaked", style=ACCENT)
+    if selected:
+        lines.append("      SELECTED FOR ATTACK", style=f"bold {ACCENT}")
+    lines.append("\n")
+
+    lines.append(target.bssid, style=MUTED)
+    lines.append(f"   {vendor}", style=FAINT)
+    lines.append("\n")
+
+    lines.append(f"ch {target.channel}", style=TEXT)
+    lines.append(f"  ·  {band_label(target)} GHz", style=TEXT)
+    lines.append(f"  ·  {power_dbm(target)} dBm  ", style=TEXT)
+    lines.append_text(signal_bar(target))
+    lines.append(f"  ·  {getattr(target, 'beacons', 0)} beacons", style=FAINT)
+    lines.append("\n")
+
+    wps_text, wps_style = wps_plain(target)
+    lines.append("WPS ", style=FAINT)
+    lines.append(wps_text, style=wps_style)
+    lines.append("  ·  ", style=FAINT)
+    lines.append(str(len(clients)), style=TEXT if clients else FAINT)
+    lines.append(" clients", style=FAINT)
     if getattr(target, "wpa3_info", None) is not None:
         pmf = getattr(target.wpa3_info, "pmf_status", "?")
         transition = " transition" if getattr(target.wpa3_info, "is_transition", False) else ""
-        lines.append(f" · PMF {pmf}{transition}", style="magenta")
-    lines.append("\n")
-    lines.append(f"  WPS: {Text.from_markup(wps_label(target)).plain} · clients: {len(clients)}", style="white")
-    if selected:
-        lines.append("  ·  SELECTED FOR ATTACK", style="bold green")
-    lines.append("\n")
-    if clients:
-        names = ", ".join(getattr(client, "station", "?") for client in clients[:6])
-        if len(clients) > 6:
-            names += f" +{len(clients) - 6}"
-        lines.append(f"  {names}\n", style="dim")
+        lines.append(f"  ·  PMF {pmf}{transition}", style=GREEN)
     if getattr(target, "honeypot_score", 0):
-        lines.append(f"  ⚠ honeypot score {target.honeypot_score}: ", style="yellow")
-        lines.append(", ".join(getattr(target, "honeypot_reasons", [])), style="dim")
-        lines.append("\n")
-    if selected:
-        lines.append("  [space] deselect · [enter] attack · [d] full details", style="dim")
-    else:
-        lines.append("  [space] select · [enter] attack · [d] full details", style="dim")
+        lines.append("  ·  honeypot risk", style=AMBER)
+    lines.append("\n")
+
+    if clients:
+        lines.append(_client_names(target), style=MUTED)
     return lines
+
+
+def target_side(target: Any, selected: bool) -> Text:
+    """Compact fact sheet shown to the right of the inspector."""
+    enc = getattr(target, "primary_encryption", target.encryption) or "?"
+    auth = getattr(target, "primary_authentication", target.authentication) or "—"
+    wps_text, wps_style = wps_plain(target)
+    clients = getattr(target, "clients", []) or []
+    rows: list[tuple[str, Text]] = [
+        ("SECURITY", Text(f"{enc} / {auth}", style=ENC_STYLES.get(enc, TEXT))),
+        ("WPS", Text(wps_text, style=wps_style)),
+        ("CLIENTS", Text(str(len(clients)), style=TEXT if clients else FAINT)),
+    ]
+    if getattr(target, "wpa3_info", None) is not None:
+        pmf = getattr(target.wpa3_info, "pmf_status", "?")
+        rows.append(("PMF", Text(str(pmf), style=GREEN)))
+    if getattr(target, "honeypot_score", 0):
+        rows.append(
+            ("HONEYPOT", Text(f"score {target.honeypot_score}", style=AMBER)),
+        )
+    else:
+        rows.append(("HONEYPOT", Text("no signals", style=FAINT)))
+
+    side = Text()
+    width = max(len(label) for label, _ in rows)
+    for index, (label, value) in enumerate(rows):
+        side.append(label.ljust(width), style=FAINT)
+        side.append("  ", style=FAINT)
+        side.append_text(value)
+        if index < len(rows) - 1:
+            side.append("\n")
+    side.append("\n")
+    if selected:
+        side.append("queued for attack", style=ACCENT)
+    else:
+        side.append("space to select", style=DIM)
+    return side
 
 
 def sort_targets(
@@ -201,7 +336,7 @@ def sort_targets(
         if column == "pwr":
             return getattr(target, "power", 0)
         if column == "wps":
-            return 1 if getattr(target, "wps", 0) == WPSState.UNLOCKED else 0
+            return 1 if wps_state(target) == WPSState.UNLOCKED else 0
         if column == "cli":
             return len(getattr(target, "clients", []) or [])
         return getattr(target, "power", 0)
@@ -219,17 +354,19 @@ def timestamp() -> str:
 
 
 def add_target_row(table: DataTable, target: Any, selected: bool) -> None:
-    marker = Text("●", style="bold green") if selected else Text("○", style="dim")
+    marker = Text("●", style=ACCENT) if selected else Text("○", style=DIM)
+    channel = getattr(target, "channel", 0)
+    clients = getattr(target, "clients", []) or []
     table.add_row(
         marker,
         ssid_text(target),
-        Text(target.bssid, style="dim"),
-        Text(str(target.channel), style="cyan" if target.channel > 14 else "white"),
-        Text(band_label(target), style="magenta" if band_label(target) == "6" else "dim"),
+        Text(target.bssid, style=MUTED),
+        Text(str(channel), style=TEXT if channel < 15 else MUTED),
+        Text(band_label(target), style=ACCENT if band_label(target) == "6" else FAINT),
         encryption_text(target),
         auth_text(target),
-        Text(power_dbm(target), style="white"),
+        Text(power_dbm(target), style=power_style(target)),
         Text.from_markup(wps_label(target)),
-        Text(str(len(getattr(target, "clients", []) or [])), style="green" if getattr(target, "clients", None) else "dim"),
+        Text(str(len(clients)), style=TEXT if clients else FAINT),
         key=target.bssid,
     )

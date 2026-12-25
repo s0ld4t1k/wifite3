@@ -28,8 +28,18 @@ from textual.widgets import (
     Static,
 )
 
-from ..bridge import AttackRunner, TAP, InputBridge, install_output_tap
-from .widgets import power_dbm, ssid_text, target_details, timestamp
+from ..bridge import AttackRunner, install_output_tap
+from .widgets import (
+    ACCENT,
+    FAINT,
+    GREEN,
+    MUTED,
+    RED,
+    TEXT,
+    ssid_text,
+    target_details,
+    timestamp,
+)
 
 
 # --------------------------------------------------------------------------- #
@@ -74,17 +84,22 @@ class InputScreen(ModalScreen[str | None]):
 class ConfirmScreen(ModalScreen[bool]):
     BINDINGS = [("escape", "no", "No")]
 
-    def __init__(self, question: str, yes: str = "Yes", no: str = "No") -> None:
+    def __init__(
+        self, question: str, yes: str = "Yes", no: str = "No", danger: bool = False
+    ) -> None:
         super().__init__()
         self.question = question
         self.yes = yes
         self.no = no
+        self.danger = danger
 
     def compose(self) -> ComposeResult:
         with Vertical(id="confirm-dialog"):
             yield Label(self.question, id="confirm-label")
             with Horizontal(classes="dialog-buttons"):
-                yield Button(self.yes, variant="error", id="confirm-yes")
+                yield Button(
+                    self.yes, variant="error" if self.danger else "primary", id="confirm-yes"
+                )
                 yield Button(self.no, variant="default", id="confirm-no")
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
@@ -98,25 +113,26 @@ class HelpScreen(ModalScreen[None]):
     BINDINGS = [("escape", "close", "Close"), ("q", "close", "Close"), ("?", "close", "Close")]
 
     TEXT = """
-[bold cyan]Wifite3 — quick keys[/bold cyan]
+[bold #eef2f4]Key map[/]
 
-[bold]Scanning[/bold]
-  [cyan]s[/cyan]      start / stop scan          [cyan]r[/cyan]      refresh adapters
-  [cyan]f[/cyan]      filter targets             [cyan]esc[/cyan]    clear filter
-  [cyan]space[/cyan]  select / deselect target   [cyan]a[/cyan]      select all visible
-  [cyan]n[/cyan]      clear selection            [cyan]enter[/cyan]  attack selected
-  [cyan]d[/cyan]      target details             [cyan]?[/cyan]      this help
-  [cyan]ctrl+p[/cyan] command palette            [cyan]q[/cyan]      quit
+[#7d8a91]SCANNING[/]
+  [#e0a64b]s[/]       start or stop a scan          [#e0a64b]r[/]     refresh adapters
+  [#e0a64b]f[/]       filter networks              [#e0a64b]esc[/]   clear the filter
+  [#e0a64b]a[/]       select all visible           [#e0a64b]n[/]     clear selection
+  [#e0a64b]space[/]   select the highlighted row   [#e0a64b]enter[/] attack selected
+  [#e0a64b]d[/]       full target details          [#e0a64b]?[/]     this help
+  [#e0a64b]q[/]       quit
 
-[bold]Attack screen[/bold]
-  [cyan]s[/cyan]      stop attack                [cyan]esc[/cyan]    back (asks to stop)
+[#7d8a91]ATTACK SCREEN[/]
+  [#e0a64b]s[/]       stop the attack              [#e0a64b]esc[/]   back (asks first)
 
-[bold]Columns[/bold]
-  Click a table header to sort. Selected target is marked with ●.
+[#7d8a91]TABLE[/]
+  Click a column header to sort; click again to reverse it.
+  The amber dot marks a network queued for attack.
 
-[bold]Notes[/bold]
-  Use [cyan]--demo[/cyan] to explore the interface without a Wi-Fi card.
-  Run [cyan]sudo wifite3 --doctor[/cyan] if something is missing.
+[#7d8a91]NOTES[/]
+  [bold]--demo[/] explores the interface without a radio.
+  [bold]sudo wifite3 --doctor[/] checks host tools and adapters.
 """
 
     def compose(self) -> ComposeResult:
@@ -159,11 +175,14 @@ class DoctorScreen(Screen[None]):
                 yield Button("Re-check", id="doctor-refresh")
                 yield Button("Deep check", id="doctor-deep")
                 yield Button("Close", variant="primary", id="doctor-close")
-        yield Footer()
 
     def on_mount(self) -> None:
         table = self.query_one("#doctor-table", DataTable)
-        table.add_columns(" ", "Group", "Check", "Detail", "Fix")
+        table.add_column("", key="icon", width=2)
+        table.add_column("GROUP", key="group", width=12)
+        table.add_column("CHECK", key="check", width=24)
+        table.add_column("DETAIL", key="detail", width=56)
+        table.add_column("FIX", key="hint", width=30)
         table.cursor_type = "row"
         self.run_checks()
 
@@ -184,34 +203,36 @@ class DoctorScreen(Screen[None]):
         self.report = report
         table = self.query_one("#doctor-table", DataTable)
         table.clear()
-        styles = {"ok": "green", "warn": "yellow", "fail": "red", "info": "dim"}
+        styles = {"ok": GREEN, "warn": "#d9b164", "fail": RED, "info": FAINT}
         for check in report.checks:
             table.add_row(
-                Text(check.icon, style=styles.get(check.status, "white")),
-                Text(check.group, style="dim"),
-                Text(check.title, style="white"),
-                Text(check.detail or "", style="dim"),
-                Text(check.hint or "", style="cyan"),
+                Text(check.icon, style=styles.get(check.status, TEXT)),
+                Text(check.group, style=FAINT),
+                Text(check.title, style=TEXT),
+                Text(check.detail or "", style=MUTED),
+                Text(check.hint or "", style=FAINT),
             )
         if report.ready:
             summary = (
-                f"[bold green]✔ ready[/]  ·  {report.distro.name}  ·  "
+                f"[bold {GREEN}]ready[/]  ·  {report.distro.name}  ·  "
                 f"{len(report.adapters)} adapter(s)"
             )
         else:
             summary = (
-                f"[bold red]✘ {len(report.failures)} blocking issue(s)[/]  ·  "
+                f"[bold {RED}]{len(report.failures)} blocking issue(s)[/]  ·  "
                 f"{report.distro.name}"
             )
         if report.warnings:
-            summary += f"  ·  [yellow]{len(report.warnings)} warning(s)[/]"
+            summary += f"  ·  [#d9b164]{len(report.warnings)} warning(s)[/]"
         self.query_one("#doctor-summary", Static).update(summary)
         if report.install_cmd:
             self.query_one("#doctor-summary", Static).update(
                 summary
-                + "\n[dim]Install:[/] [bold green]"
+                + "\n[#5f6d74]install:[/] [bold "
+                + GREEN
+                + "]"
                 + " ".join(report.install_cmd)
-                + "[/bold green]"
+                + "[/]"
             )
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
@@ -245,7 +266,7 @@ class DetailsScreen(ModalScreen[None]):
     def compose(self) -> ComposeResult:
         with VerticalScroll(id="details-dialog"):
             yield Static(target_details(self.target, self.selected), id="details-text")
-            yield Static("Associated clients", classes="section-title")
+            yield Static("ASSOCIATED CLIENTS", classes="section-title")
             yield DataTable(id="details-clients", zebra_stripes=True)
             yield Button("Close", variant="primary", id="details-close")
 
@@ -256,13 +277,13 @@ class DetailsScreen(ModalScreen[None]):
         clients = getattr(self.target, "clients", []) or []
         for client in clients:
             table.add_row(
-                Text(getattr(client, "station", "?"), style="cyan"),
-                Text(f"{getattr(client, 'power', 0)} dBm", style="white"),
-                Text(str(getattr(client, "packets", 0)), style="dim"),
-                Text(getattr(client, "bssid", "?"), style="dim"),
+                Text(getattr(client, "station", "?"), style=MUTED),
+                Text(f"{getattr(client, 'power', 0)} dBm", style=TEXT),
+                Text(str(getattr(client, "packets", 0)), style=FAINT),
+                Text(getattr(client, "bssid", "?"), style=FAINT),
             )
         if not clients:
-            table.add_row(Text("no associated clients seen", style="dim"), "", "", "")
+            table.add_row(Text("no associated clients seen", style=FAINT), "", "", "")
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         self.dismiss(None)
@@ -312,22 +333,27 @@ class AttackScreen(Screen[None]):
         self.rows: dict[str, TargetProgress] = {}
         self._line_count = 0
 
+    def check_action(
+        self, action: str, parameters: tuple[object, ...]
+    ) -> bool | None:
+        # Once the attack is over there is nothing left to stop.
+        if action == "stop" and self.finished:
+            return False
+        return True
+
     # -- layout ----------------------------------------------------------- #
 
     def compose(self) -> ComposeResult:
         yield Header(show_clock=True)
         with Vertical(id="attack-wrap"):
             with Vertical(id="attack-head"):
-                yield Static("ATTACK IN PROGRESS", id="attack-title")
+                yield Static("Attack run", id="attack-title")
                 yield Static("", id="attack-subtitle")
                 yield ProgressBar(total=max(1, len(self.targets)), show_eta=False, id="attack-progress")
-            with Horizontal(id="attack-middle"):
-                with Vertical(id="attack-targets-wrap"):
-                    yield Static("Targets", classes="section-title")
-                    yield DataTable(id="attack-targets", zebra_stripes=True)
-                with Vertical(id="attack-log-wrap"):
-                    yield Static("Live engine output", classes="section-title")
-                    yield RichLog(id="attack-log", max_lines=3000, wrap=True, markup=False)
+            yield DataTable(id="attack-targets", zebra_stripes=True)
+            with Vertical(id="attack-log-wrap"):
+                yield Static("ENGINE OUTPUT", classes="section-title")
+                yield RichLog(id="attack-log", max_lines=3000, wrap=True, markup=False)
             with Horizontal(classes="dialog-buttons"):
                 yield Button("Stop attack", variant="error", id="attack-stop")
                 yield Button("Back", variant="primary", id="attack-back")
@@ -335,10 +361,11 @@ class AttackScreen(Screen[None]):
 
     def on_mount(self) -> None:
         table = self.query_one("#attack-targets", DataTable)
-        table.add_column("Status", key="status")
-        table.add_column("Target", key="target")
-        table.add_column("Phase", key="phase")
-        table.add_column("Note", key="note")
+        table.add_column("Status", key="status", width=9)
+        table.add_column("Network", key="target", width=26)
+        table.add_column("BSSID", key="bssid", width=17)
+        table.add_column("Phase", key="phase", width=14)
+        table.add_column("Note", key="note", width=40)
         table.cursor_type = "row"
         for target in self.targets:
             essid = target.essid if getattr(target, "essid_known", False) else "(hidden)"
@@ -348,19 +375,19 @@ class AttackScreen(Screen[None]):
             )
             self.rows[target.bssid] = progress
             table.add_row(
-                Text("…", style="dim"),
+                Text("○ queued", style=FAINT),
                 ssid_text(target),
-                Text("waiting", style="dim"),
-                Text("", style="dim"),
+                Text(target.bssid, style=MUTED),
+                Text("waiting", style=FAINT),
+                Text("", style=FAINT),
                 key=target.bssid,
             )
         mode = "demo simulation" if self.demo else "engine"
         self.query_one("#attack-subtitle", Static).update(
-            f"[dim]{len(self.targets)} target(s) · {mode} · "
-            "press [bold]s[/bold] to stop[/dim]"
+            f"{len(self.targets)} network(s)  ·  {mode}  ·  press s to stop"
         )
         install_output_tap()
-        self.query_one("#attack-log", RichLog).write(Text(f"[{timestamp()}] attack session started", style="dim"))
+        self.query_one("#attack-log", RichLog).write(Text(f"[{timestamp()}] attack session started", style=FAINT))
         if self.demo:
             self.run_demo()
         else:
@@ -410,14 +437,14 @@ class AttackScreen(Screen[None]):
     def _line_style(line: str) -> str:
         low = line.lower()
         if "error" in low or "failed" in low or "unable" in low:
-            return "red"
-        if "cracked" in low or "key found" in low or "password" in low and "found" in low:
-            return "bold green"
+            return RED
+        if "cracked" in low or "key found" in low or ("password" in low and "found" in low):
+            return f"bold {GREEN}"
         if "handshake" in low and ("captur" in low or "found" in low):
-            return "bold cyan"
+            return GREEN
         if line.strip().startswith("["):
-            return "dim"
-        return "white"
+            return FAINT
+        return TEXT
 
     def _track_target(self, line: str) -> None:
         bssid_match = re.search(r"\b([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}\b", line)
@@ -453,17 +480,18 @@ class AttackScreen(Screen[None]):
     def _refresh_rows(self) -> None:
         table = self.query_one("#attack-targets", DataTable)
         icons = {
-            "queued": ("…", "dim"),
-            "running": ("▶", "cyan"),
-            "done": ("✔", "green"),
-            "failed": ("✘", "red"),
+            "queued": ("○ queued", FAINT),
+            "running": ("● running", ACCENT),
+            "done": ("● done", GREEN),
+            "failed": ("● failed", RED),
         }
         for bssid, progress in self.rows.items():
-            icon, style = icons.get(progress.status, ("…", "dim"))
+            label, style = icons.get(progress.status, ("○ queued", FAINT))
             try:
-                table.update_cell(bssid, "status", Text(icon, style=style))
+                table.update_cell(bssid, "status", Text(label, style=style))
                 table.update_cell(bssid, "phase", Text(progress.phase, style=style))
-                table.update_cell(bssid, "note", Text(progress.note, style="dim"))
+                note_style = GREEN if progress.status == "done" else FAINT
+                table.update_cell(bssid, "note", Text(progress.note, style=note_style))
             except Exception:
                 pass
 
@@ -473,9 +501,12 @@ class AttackScreen(Screen[None]):
         if not self.is_attached:
             return
         log = self.query_one("#attack-log", RichLog)
-        log.write(Text(f"[{timestamp()}] {message}", style="bold green" if ok else "bold yellow"))
+        log.write(Text(f"[{timestamp()}] {message}", style=f"bold {GREEN if ok else ACCENT}"))
         self.query_one("#attack-title", Static).update(
-            "[bold green]ATTACK FINISHED[/]" if ok else "[bold yellow]ATTACK STOPPED[/]"
+            f"[bold {GREEN}]Attack finished[/]" if ok else f"[bold {ACCENT}]Attack stopped[/]"
+        )
+        self.query_one("#attack-subtitle", Static).update(
+            f"{len(self.targets)} network(s)  ·  {message}"
         )
         self.query_one("#attack-stop", Button).disabled = True
 
@@ -562,13 +593,13 @@ class AttackScreen(Screen[None]):
         self.stop_event.set()
         if self.runner:
             self.runner.stop()
-        self.query_one("#attack-title", Static).update("[bold yellow]STOPPING…[/]")
+        self.query_one("#attack-title", Static).update(f"[bold {ACCENT}]Stopping attack…[/]")
         self.query_one("#attack-stop", Button).disabled = True
 
     def action_back(self) -> None:
         if not self.finished and not self.stop_event.is_set():
             self.app.push_screen(
-                ConfirmScreen("Stop the attack and go back?", yes="Stop & back"),
+                ConfirmScreen("Stop the attack and go back?", yes="Stop & back", danger=True),
                 callback=self._confirm_back,
             )
         else:

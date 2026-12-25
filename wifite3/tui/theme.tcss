@@ -1,131 +1,273 @@
-/* Wifite3 — terminal palette inspired by the classic Wifite2 output */
+/* Wifite3 — graphite console with a single signal-amber accent.
+ *
+ * The chrome stays neutral so the radio data carries the colour:
+ * amber = live / selected, green = good outcome, red = broken or weak.
+ */
 
 Screen {
-    background: ansi_default;
-    color: ansi_default;
+    background: #0c0f11;
+    color: #d7dee2;
 }
+
+* {
+    scrollbar-size-vertical: 1;
+    scrollbar-size-horizontal: 1;
+    scrollbar-background: #0c0f11;
+    scrollbar-color: #2a3338;
+    scrollbar-color-hover: #3b474e;
+    scrollbar-color-active: #e0a64b;
+}
+
+/* -- frame ------------------------------------------------------------- */
 
 Header {
-    background: ansi_default;
-    color: ansi_cyan;
-    text-style: bold;
+    background: #0f1316;
+    color: #8b979d;
+    height: 1;
 }
 
-Header > .header--title {
-    color: ansi_cyan;
+HeaderIcon {
+    display: none;
+}
+
+HeaderTitle {
+    color: #8b979d;
+    text-style: none;
+}
+
+HeaderClock {
+    background: transparent;
+    color: #5f6d74;
+    padding: 0 1;
 }
 
 Footer {
-    background: ansi_default;
-    color: ansi_bright_black;
+    background: #0f1316;
+    color: #4e5b62;
+    height: 1;
 }
 
-Footer > .footer--key {
-    background: ansi_black;
-    color: ansi_cyan;
+FooterKey {
+    background: transparent;
+    height: 1;
 }
 
-Footer > .footer--description {
-    color: ansi_bright_white;
+FooterKey > .footer-key--key {
+    background: transparent;
+    color: #8b979d;
+    text-style: none;
+    padding: 0 1;
 }
+
+FooterKey > .footer-key--description {
+    background: transparent;
+    color: #4e5b62;
+    padding: 0 1 0 0;
+}
+
+FooterKey:hover {
+    background: #161c1f;
+}
+
+/* -- shell ------------------------------------------------------------- */
 
 #body {
     height: 1fr;
 }
 
 #sidebar {
-    width: 38;
-    min-width: 32;
+    width: 37;
+    min-width: 33;
     max-width: 44;
     height: 1fr;
-    background: ansi_default;
-    border-right: solid ansi_bright_black;
-    padding: 0 1;
+    background: #0f1316;
+    border-right: vkey #1e262a;
+    padding: 0 1 0 2;
 }
 
 #sidebar-scroll {
     height: 1fr;
-    scrollbar-size-vertical: 1;
 }
 
 #sidebar-actions {
     height: auto;
     dock: bottom;
-    background: ansi_default;
-    border-top: solid ansi_bright_black;
+    background: #0f1316;
+    border-top: hkey #1e262a;
     padding-top: 1;
-}
-
-#logo {
-    color: ansi_cyan;
-    text-style: bold;
-    padding-top: 1;
-    height: 2;
-}
-
-#tagline {
-    color: ansi_bright_black;
-    height: 2;
-    margin-bottom: 1;
-}
-
-.section-title {
-    color: ansi_cyan;
-    text-style: bold;
-    margin-top: 1;
-    margin-bottom: 0;
-    height: 1;
-}
-
-.field-label {
-    color: ansi_bright_black;
-    margin-top: 1;
-    height: 1;
-}
-
-.hint {
-    color: ansi_bright_black;
-    height: auto;
-    margin-bottom: 1;
-}
-
-#adapter-info {
-    color: ansi_bright_white;
-    height: auto;
-    padding: 1 0;
-}
-
-#status {
-    color: ansi_bright_black;
-    height: auto;
-    min-height: 2;
-    padding-top: 1;
-    border-top: dashed ansi_bright_black;
-    margin-top: 1;
 }
 
 #main {
     width: 1fr;
     height: 1fr;
     padding: 0 1;
+    background: #0c0f11;
 }
 
-#stats {
-    height: 3;
-    background: ansi_default;
-    color: ansi_default;
-    padding: 0 1;
-    border: solid ansi_bright_black;
+/* -- sidebar content --------------------------------------------------- */
+
+.section-title {
+    color: #7d8a91;
+    text-style: bold;
+    height: 1;
+    margin-top: 2;
+}
+
+.section-title.first {
+    margin-top: 1;
+}
+
+.field-label {
+    color: #7d8a91;
+    height: 1;
+    margin-top: 1;
+}
+
+.hint {
+    color: #6f7c83;
+    height: auto;
     margin-bottom: 0;
 }
 
+#selection-info {
+    color: #6f7c83;
+    height: auto;
+    margin-top: 2;
+    padding-top: 1;
+    border-top: hkey #1a2125;
+}
+
+#adapter-info {
+    color: #8b979d;
+    height: auto;
+    padding-top: 1;
+}
+
+.pair {
+    height: auto;
+}
+
+.pair > .field {
+    width: 1fr;
+    height: auto;
+}
+
+.pair > .field:first-of-type {
+    margin-right: 2;
+}
+
+#attack-options {
+    grid-size: 2;
+    grid-columns: 1fr 1fr;
+    grid-gutter: 0 1;
+    height: auto;
+}
+
+#attack-options OptionToggle {
+    width: 1fr;
+    height: 1;
+    padding: 0;
+    background: transparent;
+}
+
+#attack-options OptionToggle:hover {
+    background: #161c1f;
+}
+
+#attack-options OptionToggle:focus {
+    background: #1c2428;
+}
+
+#opt-kill {
+    column-span: 2;
+}
+
+#refresh-ifaces {
+    width: auto;
+    height: 1;
+    margin-top: 1;
+    padding: 0;
+    background: transparent;
+    color: #6f7c83;
+    text-style: none;
+    content-align: left middle;
+}
+
+#refresh-ifaces:hover {
+    background: transparent;
+    color: #d7dee2;
+}
+
+#sidebar-actions #scan {
+    width: 100%;
+    height: 1;
+    background: #e0a64b;
+    color: #14181b;
+    text-style: bold;
+    padding: 0 1;
+}
+
+#sidebar-actions #scan:hover {
+    background: #efb75e;
+}
+
+#sidebar-actions #scan.-scanning {
+    background: #241b19;
+    color: #d98a7c;
+    text-style: none;
+}
+
+#sidebar-actions #scan.-scanning:hover {
+    background: #2e2320;
+}
+
+#sidebar-actions .action-row {
+    height: 1;
+    margin-top: 1;
+}
+
+#sidebar-actions .action-row Button {
+    width: 1fr;
+    margin-top: 0;
+}
+
+#sidebar-actions .action-row Button:first-of-type {
+    margin-right: 1;
+}
+
+/* -- stats strip ------------------------------------------------------- */
+
+#stats {
+    height: 1;
+    background: #101518;
+    padding: 0 1;
+}
+
+#stats-main {
+    width: 1fr;
+    height: 1;
+    content-align: left middle;
+    color: #8b979d;
+}
+
+#stats-side {
+    width: auto;
+    height: 1;
+    content-align: right middle;
+    color: #5f6d74;
+    padding-left: 2;
+}
+
+/* -- toolbar ----------------------------------------------------------- */
+
 #toolbar {
-    height: 3;
+    height: 1;
     margin-top: 1;
 }
 
 #toolbar Input {
     width: 1fr;
+    height: 1;
 }
 
 #toolbar Button {
@@ -133,155 +275,314 @@ Footer > .footer--description {
     min-width: 22;
 }
 
-#targets {
-    height: 1fr;
-    border: solid ansi_bright_black;
-    background: ansi_default;
+#attack-top {
+    background: #171d21;
+    color: #b9c4c9;
 }
 
+#attack-top:hover {
+    background: #1c2428;
+    color: #eef2f4;
+}
+
+#attack-top.-armed {
+    background: #241f16;
+    color: #e0a64b;
+}
+
+#attack-top.-armed:hover {
+    background: #2e2719;
+    color: #efb75e;
+}
+
+#attack-top:disabled {
+    background: #101518;
+    color: #46535a;
+}
+
+/* -- target table ------------------------------------------------------ */
+
+#table-area {
+    height: 1fr;
+    margin-top: 1;
+    layers: base overlay;
+}
+
+#targets {
+    height: 1fr;
+    layer: base;
+    border: none;
+    background: #0c0f11;
+}
+
+#targets:focus {
+    background-tint: transparent;
+}
+
+#empty {
+    display: none;
+    width: 1fr;
+    height: 1fr;
+    layer: overlay;
+    background: transparent;
+    color: #5f6d74;
+    content-align: center middle;
+    text-align: center;
+}
+
+/* -- shared data tables ------------------------------------------------ */
+
+DataTable {
+    background: #0c0f11;
+    color: #d7dee2;
+}
+
+DataTable > .datatable--header {
+    background: #0c0f11;
+    color: #6a777e;
+    text-style: bold;
+}
+
+DataTable > .datatable--header-cursor,
+DataTable > .datatable--header-hover {
+    background: #161c1f;
+    color: #d7dee2;
+}
+
+DataTable > .datatable--even-row {
+    background: #0e1214;
+}
+
+DataTable > .datatable--odd-row {
+    background: #0c0f11;
+}
+
+DataTable > .datatable--hover {
+    background: #161c1f;
+}
+
+DataTable > .datatable--cursor {
+    background: #1c2428;
+    color: #eef2f4;
+    text-style: none;
+}
+
+DataTable > .datatable--fixed {
+    background: #101518;
+    color: #8b979d;
+}
+
+/* -- inspector --------------------------------------------------------- */
+
 #detail-wrap {
-    height: 9;
-    border: solid ansi_bright_black;
-    background: ansi_default;
-    padding: 0 1;
+    height: 8;
+    background: #101518;
+    border-top: hkey #1e262a;
+    padding: 1 1 0 1;
     margin-top: 1;
 }
 
 #detail {
+    width: 2fr;
     height: auto;
+    text-wrap: nowrap;
+}
+
+#detail-side {
+    width: 1fr;
+    height: auto;
+    border-left: vkey #1e262a;
+    padding-left: 2;
+    color: #8b979d;
+    text-wrap: nowrap;
 }
 
 #activity {
     height: 1;
-    color: ansi_bright_black;
+    background: #0f1316;
+    color: #4e5b62;
+    padding: 0 1;
 }
 
+/* -- base widgets ------------------------------------------------------ */
+
 Button {
-    background: ansi_black;
-    color: ansi_default;
+    background: #171d21;
+    color: #c4ced2;
     border: none;
-    height: 3;
+    height: 1;
+    min-width: 0;
+    padding: 0 1;
+    text-style: none;
     content-align: center middle;
     text-align: center;
 }
 
 Button:hover {
-    background: ansi_bright_black;
+    background: #20282c;
+}
+
+Button:focus {
+    background-tint: #ffffff 6%;
 }
 
 Button.-primary {
-    background: ansi_blue;
-    color: ansi_bright_white;
-}
-
-Button.-primary:hover {
-    background: ansi_bright_blue;
-}
-
-Button.-success {
-    background: ansi_green;
-    color: ansi_bright_white;
-}
-
-Button.-success:hover {
-    background: ansi_bright_green;
-}
-
-Button.-warning {
-    background: ansi_yellow;
-    color: ansi_bright_white;
-}
-
-Button.-error {
-    background: ansi_red;
-    color: ansi_bright_white;
-}
-
-Button:disabled {
-    background: ansi_black;
-    color: ansi_bright_black;
-}
-
-#sidebar Button {
-    width: 100%;
-    margin-top: 1;
-}
-
-Input {
-    background: ansi_default;
-    border: none;
-    color: ansi_default;
-}
-
-Input:focus {
-    background: ansi_black;
-    border: tall ansi_cyan;
-}
-
-Select {
-    background: ansi_default;
-    border: none;
-}
-
-Select:focus {
-    border: tall ansi_cyan;
-}
-
-Checkbox {
-    background: transparent;
-}
-
-DataTable {
-    background: ansi_default;
-}
-
-DataTable > .datatable--header {
-    background: ansi_default;
-    color: ansi_cyan;
+    background: #e0a64b;
+    color: #14181b;
     text-style: bold;
 }
 
-DataTable > .datatable--cursor {
-    background: ansi_blue;
-    color: ansi_bright_white;
+Button.-primary:hover {
+    background: #efb75e;
 }
 
-DataTable > .datatable--even-row {
-    background: ansi_default;
+Button.-success {
+    background: #85b07a;
+    color: #14181b;
 }
 
-DataTable > .datatable--odd-row {
-    background: ansi_default;
+Button.-success:hover {
+    background: #98bf8c;
 }
+
+Button.-warning {
+    background: #d9b164;
+    color: #14181b;
+}
+
+Button.-warning:hover {
+    background: #e5c077;
+}
+
+Button.-error {
+    background: #cf7365;
+    color: #14181b;
+}
+
+Button.-error:hover {
+    background: #d98a7c;
+}
+
+Button:disabled {
+    background: #14181b;
+    color: #4a565c;
+    text-style: none;
+}
+
+Input {
+    background: #141a1d;
+    border: none;
+    color: #d7dee2;
+    height: 1;
+    padding: 0 1;
+}
+
+Input:focus {
+    background: #1c2428;
+    border: none;
+}
+
+Input > .input--placeholder {
+    color: #4e5b62;
+}
+
+Input > .input--selection {
+    background: #2c373d;
+    color: #eef2f4;
+}
+
+Select {
+    background: #0f1316;
+    border: none;
+    color: #d7dee2;
+}
+
+Select > SelectCurrent {
+    background: #141a1d;
+    border: none;
+    color: #d7dee2;
+    height: 1;
+    padding: 0 1;
+}
+
+Select > SelectCurrent:hover {
+    background: #1a2125;
+}
+
+Select:focus > SelectCurrent {
+    background: #1c2428;
+    border: none;
+    color: #eef2f4;
+}
+
+Select > SelectCurrent .arrow {
+    color: #5f6d74;
+}
+
+Select:focus > SelectCurrent .arrow {
+    color: #e0a64b;
+}
+
+SelectOverlay {
+    background: #141a1d;
+    border: round #2a3338;
+}
+
+SelectOverlay > .option-list--option {
+    background: #141a1d;
+    color: #d7dee2;
+    padding: 0 1;
+}
+
+SelectOverlay > .option-list--option-highlighted {
+    background: #263036;
+    color: #eef2f4;
+}
+
+SelectOverlay > .option-list--option-hover {
+    background: #1d262b;
+}
+
+/* -- modals ------------------------------------------------------------ */
 
 ModalScreen {
     align: center middle;
-    background: #000000 70%;
+    background: #050708 70%;
 }
 
 #confirm-dialog,
+#input-dialog,
+#details-dialog,
+#help-dialog {
+    background: #12171a;
+    border: round #2a3338;
+    padding: 1 2;
+    height: auto;
+}
+
+#confirm-dialog {
+    width: 60;
+}
+
 #input-dialog {
     width: 66;
-    height: auto;
-    background: ansi_default;
-    border: thick ansi_cyan;
-    padding: 1 2;
+}
+
+#details-dialog,
+#help-dialog {
+    width: 88;
+    max-height: 90%;
 }
 
 #confirm-label,
 #input-label {
-    color: ansi_default;
+    color: #d7dee2;
     height: auto;
     margin-bottom: 1;
 }
 
-#details-dialog {
-    width: 84;
-    height: auto;
-    max-height: 90%;
-    background: ansi_default;
-    border: thick ansi_cyan;
-    padding: 1 2;
+#input-field {
+    margin-bottom: 1;
 }
 
 #details-text {
@@ -292,31 +593,19 @@ ModalScreen {
 #details-clients {
     height: auto;
     max-height: 14;
-    border: solid ansi_bright_black;
+    border-top: hkey #1e262a;
+    background: #0c0f11;
     margin-top: 1;
 }
 
-#details-close {
-    width: 20;
+#details-close,
+#help-close {
+    width: 16;
     margin-top: 1;
-}
-
-#help-dialog {
-    width: 88;
-    height: auto;
-    max-height: 90%;
-    background: ansi_default;
-    border: thick ansi_cyan;
-    padding: 1 2;
 }
 
 #help-text {
     height: auto;
-}
-
-#help-close {
-    width: 20;
-    margin-top: 1;
 }
 
 .dialog-buttons {
@@ -327,30 +616,32 @@ ModalScreen {
 
 .dialog-buttons Button {
     margin-left: 1;
-    min-width: 14;
+    min-width: 12;
 }
+
+/* -- attack screen ----------------------------------------------------- */
 
 #attack-wrap {
     height: 1fr;
-    padding: 0 1;
+    padding: 0 1 1 1;
 }
 
 #attack-head {
-    height: 8;
-    border: solid ansi_bright_black;
-    background: ansi_default;
-    padding: 0 1;
+    height: auto;
+    border-bottom: hkey #1e262a;
+    background: #0c0f11;
+    padding: 0 1 1 1;
     margin-bottom: 1;
 }
 
 #attack-title {
-    color: ansi_cyan;
+    color: #eef2f4;
     text-style: bold;
     height: 1;
 }
 
 #attack-subtitle {
-    color: ansi_bright_black;
+    color: #5f6d74;
     height: 1;
 }
 
@@ -359,32 +650,33 @@ ModalScreen {
     margin-top: 1;
 }
 
-#attack-middle {
-    height: 1fr;
-}
-
-#attack-targets-wrap {
-    width: 2fr;
-    border: solid ansi_bright_black;
-    background: ansi_default;
-    padding: 0 1;
-    margin-right: 1;
-}
-
 #attack-targets {
-    height: 1fr;
+    height: auto;
+    max-height: 10;
+    background: #0c0f11;
+    border: none;
 }
 
 #attack-log-wrap {
-    width: 3fr;
-    border: solid ansi_bright_black;
-    background: ansi_default;
+    height: 1fr;
+    border-top: hkey #1e262a;
+    background: #0c0f11;
+    margin-top: 1;
     padding: 0 1;
 }
 
 #attack-log {
     height: 1fr;
+    background: #0c0f11;
+    color: #b9c4c9;
 }
+
+#attack-log-wrap .section-title,
+#attack-targets-wrap .section-title {
+    margin-top: 0;
+}
+
+/* -- doctor ------------------------------------------------------------ */
 
 #doctor-wrap {
     height: 1fr;
@@ -392,19 +684,43 @@ ModalScreen {
 }
 
 #doctor-title {
-    color: ansi_cyan;
+    color: #eef2f4;
     text-style: bold;
-    height: 2;
+    height: 1;
 }
 
 #doctor-summary {
     height: auto;
-    min-height: 2;
-    color: ansi_bright_white;
+    min-height: 1;
+    color: #8b979d;
     margin-bottom: 1;
 }
 
 #doctor-table {
     height: 1fr;
-    border: solid ansi_bright_black;
+    border: none;
+    border-top: hkey #1e262a;
+    background: #0c0f11;
+}
+
+/* -- progress bar ------------------------------------------------------ */
+
+Bar {
+    width: 1fr;
+    height: 1;
+}
+
+Bar > .bar--bar {
+    color: #e0a64b;
+    background: #1e262a;
+}
+
+Bar > .bar--complete {
+    color: #85b07a;
+    background: #1e262a;
+}
+
+Bar > .bar--indeterminate {
+    color: #e0a64b;
+    background: #1e262a;
 }

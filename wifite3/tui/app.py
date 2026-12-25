@@ -11,10 +11,10 @@ from dataclasses import dataclass, field
 from rich.text import Text
 from textual import work
 from textual.app import App, ComposeResult
-from textual.containers import Horizontal, Vertical, VerticalScroll
+from textual.binding import Binding
+from textual.containers import Grid, Horizontal, Vertical, VerticalScroll
 from textual.widgets import (
     Button,
-    Checkbox,
     DataTable,
     Footer,
     Header,
@@ -23,6 +23,11 @@ from textual.widgets import (
     Select,
     Static,
 )
+
+try:  # Textual >= 0.86 ships the theme system.
+    from textual.theme import Theme
+except Exception:  # pragma: no cover - keeps older Textual usable
+    Theme = None  # type: ignore[assignment]
 
 from .. import system
 from ..bridge import (
@@ -45,14 +50,30 @@ from .screens import (
     InputScreen,
 )
 from .widgets import (
+    ACCENT,
     COLUMNS,
+    FAINT,
+    MUTED,
+    OptionToggle,
+    TEXT,
     add_target_row,
-    power_dbm,
     short_time,
     sort_targets,
     target_details,
-    vendor_for,
+    target_side,
 )
+
+SORT_LABELS = {
+    "ssid": "network",
+    "bssid": "bssid",
+    "ch": "channel",
+    "band": "band",
+    "enc": "security",
+    "auth": "auth",
+    "pwr": "signal",
+    "wps": "wps",
+    "cli": "clients",
+}
 
 
 @dataclass
@@ -66,21 +87,22 @@ class Wifite3App(App[None]):
     """Main TUI. Scan, select, attack without leaving the keyboard."""
 
     TITLE = "WIFITE3"
-    SUB_TITLE = "wireless network auditor"
+    SUB_TITLE = "wireless audit console"
     CSS_PATH = "theme.tcss"
 
     BINDINGS = [
-        ("s", "scan", "Scan / Stop"),
-        ("space", "toggle_selection", "Select"),
-        ("a", "select_all", "All"),
-        ("n", "clear_selection", "None"),
-        ("enter", "attack", "Attack"),
-        ("f", "focus_filter", "Filter"),
-        ("escape", "clear_filter", "Clear"),
-        ("d", "details", "Details"),
-        ("r", "refresh_interfaces", "Adapters"),
-        ("question_mark", "help", "Help"),
-        ("q", "quit", "Quit"),
+        Binding("s", "scan", "scan"),
+        Binding("space", "toggle_selection", "select"),
+        Binding("enter", "attack", "attack"),
+        Binding("f", "focus_filter", "filter"),
+        Binding("d", "details", "details"),
+        Binding("question_mark", "help", "help"),
+        Binding("q", "quit", "quit"),
+        # Kept available but out of the footer to keep it quiet.
+        Binding("a", "select_all", "all visible", show=False),
+        Binding("n", "clear_selection", "clear selection", show=False),
+        Binding("escape", "clear_filter", "clear filter", show=False),
+        Binding("r", "refresh_interfaces", "refresh adapters", show=False),
     ]
 
     def __init__(
@@ -121,80 +143,90 @@ class Wifite3App(App[None]):
         with Horizontal(id="body"):
             with Vertical(id="sidebar"):
                 with VerticalScroll(id="sidebar-scroll"):
-                    yield Static("◈  WIFITE3", id="logo")
-                    yield Static("modern wireless auditor", id="tagline")
-
-                    yield Static("ADAPTER", classes="section-title")
-                    yield Select([], id="interface", prompt="detect…", allow_blank=True)
-                    yield Static("searching for wireless interfaces…", id="adapter-info", classes="hint")
-                    yield Button("Refresh adapters", id="refresh-ifaces", variant="default")
+                    yield Static("ADAPTER", classes="section-title first")
+                    yield Select([], id="interface", prompt="detecting…", allow_blank=True, compact=True)
+                    yield Static("looking for wireless interfaces…", id="adapter-info", classes="hint")
+                    yield Button("Refresh adapters", id="refresh-ifaces")
 
                     yield Static("SCAN", classes="section-title")
-                    yield Label("Band", classes="field-label")
-                    yield Select(
-                        [
-                            ("2.4 GHz", "2.4"),
-                            ("5 GHz", "5"),
-                            ("2.4 + 5 GHz", "all"),
-                        ],
-                        value="2.4",
-                        id="band",
-                        allow_blank=False,
-                    )
-                    yield Label("Duration", classes="field-label")
-                    yield Select(
-                        [
-                            ("until stopped", "0"),
-                            ("30 seconds", "30"),
-                            ("60 seconds", "60"),
-                            ("2 minutes", "120"),
-                            ("5 minutes", "300"),
-                        ],
-                        value="0",
-                        id="scan-time",
-                        allow_blank=False,
-                    )
+                    with Horizontal(classes="pair"):
+                        with Vertical(classes="field"):
+                            yield Label("Band", classes="field-label")
+                            yield Select(
+                                [
+                                    ("2.4 GHz", "2.4"),
+                                    ("5 GHz", "5"),
+                                    ("2.4 + 5 GHz", "all"),
+                                ],
+                                value="2.4",
+                                id="band",
+                                allow_blank=False,
+                                compact=True,
+                            )
+                        with Vertical(classes="field"):
+                            yield Label("Duration", classes="field-label")
+                            yield Select(
+                                [
+                                    ("forever", "0"),
+                                    ("30 seconds", "30"),
+                                    ("60 seconds", "60"),
+                                    ("2 minutes", "120"),
+                                    ("5 minutes", "300"),
+                                ],
+                                value="0",
+                                id="scan-time",
+                                allow_blank=False,
+                                compact=True,
+                            )
                     yield Label("Minimum signal (0-99)", classes="field-label")
                     yield Input(value="0", id="min-power", type="integer", compact=True)
 
-                    yield Static("ATTACKS", classes="section-title")
-                    yield Checkbox("PMKID capture", value=True, id="opt-pmkid")
-                    yield Checkbox("WPA handshake", value=True, id="opt-handshake")
-                    yield Checkbox("WPS (Pixie / PIN)", value=True, id="opt-wps")
-                    yield Checkbox("WEP", value=True, id="opt-wep")
-                    yield Checkbox("WPA3 / SAE", value=True, id="opt-wpa3")
-                    yield Checkbox("PMKID only", value=False, id="opt-pmkid-only")
-                    yield Checkbox("No deauth", value=False, id="opt-no-deauth")
-                    yield Checkbox("Random MAC", value=False, id="opt-random-mac")
-                    yield Checkbox("Kill conflicting processes", value=False, id="opt-kill")
+                    yield Static("ATTACK METHODS", classes="section-title")
+                    with Grid(id="attack-options"):
+                        yield OptionToggle("PMKID", value=True, id="opt-pmkid")
+                        yield OptionToggle("Handshake", value=True, id="opt-handshake")
+                        yield OptionToggle("WPS", value=True, id="opt-wps")
+                        yield OptionToggle("WEP", value=True, id="opt-wep")
+                        yield OptionToggle("WPA3/SAE", value=True, id="opt-wpa3")
+                        yield OptionToggle("PMKID only", value=False, id="opt-pmkid-only")
+                        yield OptionToggle("No deauth", value=False, id="opt-no-deauth")
+                        yield OptionToggle("Random MAC", value=False, id="opt-random-mac")
+                        yield OptionToggle("Kill procs", value=False, id="opt-kill")
 
                     yield Static("WORDLIST", classes="section-title")
                     yield Input(
                         value=self.initial_wordlist,
-                        placeholder="/path/to/wordlist.txt",
+                        placeholder="path/to/wordlist.txt",
                         id="wordlist",
+                        compact=True,
                     )
-                    yield Static("", id="status", classes="status")
+                    yield Static("", id="selection-info")
 
                 with Vertical(id="sidebar-actions"):
-                    yield Button("Start scan  [s]", variant="primary", id="scan")
-                    yield Button("Stop scan", variant="warning", id="stop", disabled=True)
-                    yield Button("Doctor", id="doctor")
-                    yield Button("Help", id="help")
+                    yield Button("Start scan", variant="primary", id="scan")
+                    with Horizontal(classes="action-row"):
+                        yield Button("Doctor", id="doctor")
+                        yield Button("Help", id="help")
 
             with Vertical(id="main"):
-                yield Static("", id="stats")
+                with Horizontal(id="stats"):
+                    yield Static("", id="stats-main")
+                    yield Static("", id="stats-side")
                 with Horizontal(id="toolbar"):
-                    yield Input(placeholder="filter: ssid / bssid / vendor", id="filter")
-                    yield Button("Attack selected", variant="success", id="attack-top", disabled=True)
-                yield DataTable(id="targets", zebra_stripes=True, cursor_type="row")
-                with Vertical(id="detail-wrap"):
+                    yield Input(placeholder="filter by ssid, bssid or vendor", id="filter")
+                    yield Button("Attack", id="attack-top", disabled=True)
+                with Vertical(id="table-area"):
+                    yield DataTable(id="targets", zebra_stripes=True, cursor_type="row")
+                    yield Static("", id="empty")
+                with Horizontal(id="detail-wrap"):
                     yield Static("Select a target to inspect it.", id="detail")
-                yield Static("", id="activity")
+                    yield Static("", id="detail-side")
+                yield Static("ready", id="activity")
 
         yield Footer()
 
     def on_mount(self) -> None:
+        self._install_theme()
         install_output_tap()
         INPUT_BRIDGE.install()
         INPUT_BRIDGE.set_handler(self.ask_engine_input)
@@ -202,6 +234,7 @@ class Wifite3App(App[None]):
         table = self.query_one("#targets", DataTable)
         for key, label, width in COLUMNS:
             table.add_column(label, key=key, width=width)
+        self._rebuild_table()
         table.focus()
 
         self._update_stats()
@@ -209,9 +242,8 @@ class Wifite3App(App[None]):
             self.query_one("#interface", Select).set_options([("demo0  simulated adapter", "demo0")])
             self.query_one("#interface", Select).value = "demo0"
             self.query_one("#adapter-info", Static).update(
-                "[green]demo mode[/] · no radio is touched · synthetic targets"
+                f"[{ACCENT}]demo mode[/]  ·  no radio in use\nsynthetic scan preview"
             )
-            self.query_one("#status", Static).update("demo mode ready")
             self.set_timer(0.4, self._start_demo_scan)
         else:
             self.refresh_interfaces()
@@ -243,6 +275,31 @@ class Wifite3App(App[None]):
             self._pending_input = None
         INPUT_BRIDGE.set_handler(None)
         graceful_cleanup(restore_interface=not self.demo)
+
+    def _install_theme(self) -> None:
+        """Register the graphite/amber palette with Textual's theme system."""
+        if Theme is None:
+            return
+        try:
+            self.register_theme(
+                Theme(
+                    name="wifite3",
+                    primary="#e0a64b",
+                    secondary="#7f9fb0",
+                    warning="#d9b164",
+                    error="#cf7365",
+                    success="#85b07a",
+                    accent="#e0a64b",
+                    foreground="#d7dee2",
+                    background="#0c0f11",
+                    surface="#12171a",
+                    panel="#171d21",
+                    dark=True,
+                )
+            )
+            self.theme = "wifite3"
+        except Exception:
+            pass
 
     def _post(self, callback, *args) -> None:
         """call_from_thread that is safe after the app has started exiting."""
@@ -306,11 +363,11 @@ class Wifite3App(App[None]):
         else:
             select.set_options([("no wireless adapter", Select.BLANK)])
             select.value = Select.BLANK
-            info = "[yellow]no wireless adapter found[/]\n"
+            info = "[#d9b164]no wireless adapter found[/]\n"
             if system.is_linux():
-                info += "[dim]check `ip link`, `rfkill list`, driver/firmware[/dim]"
+                info += "[#5f6d74]check `ip link`, `rfkill list`, driver/firmware[/]"
             else:
-                info += "[dim]Linux is required for scanning; use --demo here[/dim]"
+                info += "[#5f6d74]Linux is required for scanning; use --demo here[/]"
             self.query_one("#adapter-info", Static).update(info)
         self._update_attack_button()
 
@@ -330,15 +387,15 @@ class Wifite3App(App[None]):
         if adapter is None:
             return
         lines = [
-            f"[bold]{adapter.name}[/]  [dim]{adapter.driver or 'driver?'}[/]",
-            f"[dim]mode[/] {adapter.mode}   [dim]phy[/] {adapter.phy or '?'}   "
-            f"[dim]state[/] {adapter.state}",
-            f"[dim]caps[/] {adapter.capability_text}",
+            f"[bold]{adapter.name}[/]  [#5f6d74]{adapter.driver or 'driver?'}[/]",
+            f"[#5f6d74]mode[/] {adapter.mode}   [#5f6d74]phy[/] {adapter.phy or '?'}   "
+            f"[#5f6d74]state[/] {adapter.state}",
+            f"[#5f6d74]caps[/] {adapter.capability_text}",
         ]
         if adapter.connected_ssid:
-            lines.append(f"[dim]linked to[/] {adapter.connected_ssid}")
+            lines.append(f"[#5f6d74]linked to[/] {adapter.connected_ssid}")
         if adapter.supports_monitor is False:
-            lines.append("[yellow]⚠ monitor mode not advertised by this phy[/]")
+            lines.append("[#d9b164]monitor mode not advertised by this phy[/]")
         self.query_one("#adapter-info", Static).update("\n".join(lines))
 
     # -- widget events ---------------------------------------------------- #
@@ -353,17 +410,15 @@ class Wifite3App(App[None]):
             self.filter_text = event.value
             self._rebuild_table()
 
-    def on_checkbox_changed(self, event: Checkbox.Changed) -> None:
-        # Keep the PMKID-only switch coherent with the PMKID checkbox.
-        if event.checkbox.id == "opt-pmkid-only" and event.value:
-            self.query_one("#opt-pmkid", Checkbox).value = True
+    def on_option_toggle_changed(self, event: OptionToggle.Changed) -> None:
+        # Keep the PMKID-only switch coherent with the PMKID option.
+        if event.toggle.id == "opt-pmkid-only" and event.value:
+            self.query_one("#opt-pmkid", OptionToggle).value = True
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         button_id = event.button.id
         if button_id == "scan":
             self.action_scan()
-        elif button_id == "stop":
-            self._stop_scan()
         elif button_id == "attack-top":
             self.action_attack()
         elif button_id == "refresh-ifaces":
@@ -495,11 +550,19 @@ class Wifite3App(App[None]):
         self._demo_stop.set()
 
     def _set_scan_ui(self, scanning: bool) -> None:
-        self.query_one("#scan", Button).disabled = scanning
-        self.query_one("#stop", Button).disabled = not scanning
-        self.query_one("#scan", Button).label = "Scanning…" if scanning else "Start scan  [s]"
+        scan = self.query_one("#scan", Button)
+        scan.disabled = False
+        if scanning:
+            scan.label = "Stop scan"
+            scan.variant = "warning"
+            scan.add_class("-scanning")
+        else:
+            scan.label = "Start scan"
+            scan.variant = "primary"
+            scan.remove_class("-scanning")
         for widget_id in ("#interface", "#band", "#scan-time", "#min-power", "#wordlist", "#refresh-ifaces"):
             self.query_one(widget_id).disabled = scanning
+        self._update_empty()
 
     def action_toggle_selection(self) -> None:
         if not self.current_bssid or self.current_bssid not in self.targets:
@@ -553,7 +616,9 @@ class Wifite3App(App[None]):
     def action_quit(self) -> None:
         if self.scanning:
             self.push_screen(
-                ConfirmScreen("A scan is running. Stop it and quit?", yes="Stop & quit"),
+                ConfirmScreen(
+                    "A scan is running. Stop it and quit?", yes="Stop & quit", danger=True
+                ),
                 callback=lambda confirmed: self.exit() if confirmed else None,
             )
         else:
@@ -665,43 +730,107 @@ class Wifite3App(App[None]):
             table.move_cursor(row=row)
         else:
             self.current_bssid = None
+        self._update_empty()
         self._update_detail()
         self._update_attack_button()
 
-    def _update_detail(self, expanded: bool = False) -> None:
+    def _update_empty(self) -> None:
+        """Show a calm placeholder over the empty target table."""
+        try:
+            empty = self.query_one("#empty", Static)
+        except Exception:
+            return
+        if self.visible_bssids:
+            empty.display = False
+            return
+        if self.filter_text:
+            message = f"no networks match “{self.filter_text}”"
+        elif self.scanning:
+            message = "listening for beacon frames…"
+        else:
+            message = "no networks yet  ·  press s to start a scan"
+        empty.update(Text(message, style=FAINT))
+        empty.display = True
+
+    def _update_detail(self) -> None:
         target = self._current_target()
         detail = self.query_one("#detail", Static)
+        side = self.query_one("#detail-side", Static)
         if target is None:
-            detail.update("Select a target to inspect it.")
+            detail.update(Text("Select a target to inspect it.", style=FAINT))
+            side.update("")
             return
-        detail.update(target_details(target, target.bssid in self.selected))
+        selected = target.bssid in self.selected
+        detail.update(target_details(target, selected))
+        side.update(target_side(target, selected))
 
     def _update_stats(self) -> None:
         targets = list(self.targets.values())
         clients = sum(len(getattr(target, "clients", []) or []) for target in targets)
-        wps = sum(
-            1
-            for target in targets
-            if getattr(target, "wps", 0) in (1, 2)
-        )
+        wps = sum(1 for target in targets if getattr(target, "wps", 0) in (1, 2))
         wpa3 = sum(1 for target in targets if getattr(target, "wpa3_info", None) is not None)
         elapsed = self.scan_elapsed if not self.scanning else time.time() - self.scan_started
-        scan_state = "[bold green]scanning[/]" if self.scanning else "[dim]idle[/]"
-        self.query_one("#stats", Static).update(
-            f"  {scan_state}   [dim]│[/]   "
-            f"[bold]{len(targets)}[/] targets   "
-            f"[bold]{clients}[/] clients   "
-            f"[bold]{wps}[/] WPS   "
-            f"[bold]{wpa3}[/] WPA3   "
-            f"[dim]│[/]   [cyan]{short_time(elapsed)}[/]   "
-            f"[dim]│[/]   sort: {self.sort_column} {'↓' if self.sort_reverse else '↑'}"
-        )
+
+        main = Text()
+        if self.scanning:
+            main.append("● ", style=ACCENT)
+            main.append("scanning", style=ACCENT)
+        else:
+            main.append("● ", style="#46535a")
+            main.append("idle", style=MUTED)
+        for value, label in (
+            (len(targets), "networks"),
+            (clients, "clients"),
+            (wps, "WPS"),
+            (wpa3, "WPA3"),
+        ):
+            main.append("   ")
+            main.append(str(value), style="bold #eef2f4")
+            main.append(f" {label}", style=MUTED)
+
+        side = Text()
+        side.append(short_time(elapsed), style="#b9c4c9")
+        side.append("   sorted by ", style=FAINT)
+        side.append(SORT_LABELS.get(self.sort_column, self.sort_column), style="#8b979d")
+        side.append(" ↓" if self.sort_reverse else " ↑", style=FAINT)
+
+        self.query_one("#stats-main", Static).update(main)
+        self.query_one("#stats-side", Static).update(side)
 
     def _update_attack_button(self) -> None:
         count = len(self.selected)
         button = self.query_one("#attack-top", Button)
         button.disabled = not self.targets
         button.label = f"Attack selected ({count})" if count else "Attack all visible"
+        button.set_class(count > 0, "-armed")
+        self._update_selection_info()
+
+    def _update_selection_info(self) -> None:
+        try:
+            info = self.query_one("#selection-info", Static)
+        except Exception:
+            return
+        count = len(self.selected)
+        text = Text()
+        text.append("SELECTED\n", style=MUTED)
+        if count == 0:
+            text.append("space to choose a network", style=FAINT)
+        elif count == 1:
+            target = self.targets.get(next(iter(self.selected)))
+            if target is not None and getattr(target, "essid_known", False) and target.essid:
+                name = target.essid
+            else:
+                name = next(iter(self.selected))
+            text.append(name[:24], style=TEXT)
+            text.append("\n")
+            text.append("enter", style=ACCENT)
+            text.append(" to attack", style=FAINT)
+        else:
+            text.append(f"{count} networks", style=TEXT)
+            text.append("\n")
+            text.append("enter", style=ACCENT)
+            text.append(" to attack", style=FAINT)
+        info.update(text)
 
     def _set_status(self, message: str) -> None:
         message = message.strip()
@@ -709,8 +838,7 @@ class Wifite3App(App[None]):
             return
         self._last_status = message
         try:
-            self.query_one("#status", Static).update(Text(message[-160:], style="dim"))
-            self.query_one("#activity", Static).update(Text(message[-200:], style="dim"))
+            self.query_one("#activity", Static).update(Text("› " + message[-180:], style=FAINT))
         except Exception:
             pass
 
@@ -726,6 +854,10 @@ class Wifite3App(App[None]):
             return
         if self.scanning:
             self._stop_scan()
+            return
+        # A modal is open or the target list is already populated: leave the
+        # current view alone rather than mutating it from a timer.
+        if len(self.screen_stack) > 1 or self.targets:
             return
         self._demo_stop.clear()
         self.targets = {}
@@ -782,14 +914,14 @@ class Wifite3App(App[None]):
             bands=band,
             scan_time=scan_time,
             min_power=min_power,
-            pmkid=self.query_one("#opt-pmkid", Checkbox).value,
-            handshake=self.query_one("#opt-handshake", Checkbox).value,
-            wps=self.query_one("#opt-wps", Checkbox).value,
-            wep=self.query_one("#opt-wep", Checkbox).value,
-            wpa3=self.query_one("#opt-wpa3", Checkbox).value,
-            pmkid_only=self.query_one("#opt-pmkid-only", Checkbox).value,
-            no_deauth=self.query_one("#opt-no-deauth", Checkbox).value,
-            random_mac=self.query_one("#opt-random-mac", Checkbox).value,
-            kill_conflicts=self.query_one("#opt-kill", Checkbox).value,
+            pmkid=self.query_one("#opt-pmkid", OptionToggle).value,
+            handshake=self.query_one("#opt-handshake", OptionToggle).value,
+            wps=self.query_one("#opt-wps", OptionToggle).value,
+            wep=self.query_one("#opt-wep", OptionToggle).value,
+            wpa3=self.query_one("#opt-wpa3", OptionToggle).value,
+            pmkid_only=self.query_one("#opt-pmkid-only", OptionToggle).value,
+            no_deauth=self.query_one("#opt-no-deauth", OptionToggle).value,
+            random_mac=self.query_one("#opt-random-mac", OptionToggle).value,
+            kill_conflicts=self.query_one("#opt-kill", OptionToggle).value,
             verbose=self.options.verbose,
         )
