@@ -468,12 +468,12 @@ against the real AP and captures valid passwords.
         glob.add_argument('--tui',
                           action='store_true',
                           dest='use_tui',
-                          help=Color.s('Use interactive TUI mode (default: {G}auto-detect{W})'))
+                          help=Color.s('{D}deprecated{W}: run {G}wifite3{W} with no args for the TUI (ignored)'))
 
         glob.add_argument('--no-tui',
                           action='store_true',
                           dest='no_tui',
-                          help=Color.s('Use classic text mode, disable TUI (default: {G}auto-detect{W})'))
+                          help=Color.s('Classic text mode (now the only engine mode; kept for compat)'))
 
         # Dual interface support
         glob.add_argument('--dual-interface',

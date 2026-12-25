@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+import json
+import os
 import re
 import threading
 import time
@@ -31,6 +33,7 @@ from textual.widgets import (
 from ..bridge import AttackRunner, install_output_tap
 from .widgets import (
     ACCENT,
+    AMBER,
     FAINT,
     GREEN,
     MUTED,
@@ -113,26 +116,29 @@ class HelpScreen(ModalScreen[None]):
     BINDINGS = [("escape", "close", "Close"), ("q", "close", "Close"), ("?", "close", "Close")]
 
     TEXT = """
-[bold #eef2f4]Key map[/]
+[bold #c8ffe0]Key map[/]
 
-[#7d8a91]SCANNING[/]
+[#4f9e6f]SCANNING[/]
   [#e0a64b]s[/]       start or stop a scan          [#e0a64b]r[/]     refresh adapters
   [#e0a64b]f[/]       filter networks              [#e0a64b]esc[/]   clear the filter
   [#e0a64b]a[/]       select all visible           [#e0a64b]n[/]     clear selection
   [#e0a64b]space[/]   select the highlighted row   [#e0a64b]enter[/] attack selected
   [#e0a64b]d[/]       full target details          [#e0a64b]?[/]     this help
+  [#e0a64b]e[/]       export JSON + HTML report    [#e0a64b]R[/]     previous results / captures
   [#e0a64b]q[/]       quit
 
-[#7d8a91]ATTACK SCREEN[/]
+[#4f9e6f]ATTACK SCREEN[/]
   [#e0a64b]s[/]       stop the attack              [#e0a64b]esc[/]   back (asks first)
 
-[#7d8a91]TABLE[/]
+[#4f9e6f]TABLE[/]
   Click a column header to sort; click again to reverse it.
   The amber dot marks a network queued for attack.
 
-[#7d8a91]NOTES[/]
+[#4f9e6f]NOTES[/]
   [bold]--demo[/] explores the interface without a radio.
   [bold]sudo wifite3 --doctor[/] checks host tools and adapters.
+  [bold]e[/] writes wifite3-report-<time>.json/.html in the current folder.
+  Sidebar choices are remembered in [bold]~/.config/wifite3/config.toml[/].
 """
 
     def compose(self) -> ComposeResult:
@@ -228,7 +234,7 @@ class DoctorScreen(Screen[None]):
         if report.install_cmd:
             self.query_one("#doctor-summary", Static).update(
                 summary
-                + "\n[#5f6d74]install:[/] [bold "
+                + "\n[#357a4e]install:[/] [bold "
                 + GREEN
                 + "]"
                 + " ".join(report.install_cmd)
@@ -244,6 +250,110 @@ class DoctorScreen(Screen[None]):
         elif event.button.id == "doctor-deep":
             self.deep = True
             self.run_checks()
+
+    def action_close(self) -> None:
+        self.dismiss(None)
+
+
+def _load_cracked(path: str) -> list:
+    """Read the cracked-results JSON (cracked.json) without needing the engine."""
+    try:
+        if os.path.exists(path):
+            return json.loads(open(path, encoding="utf-8").read()) or []
+    except (OSError, ValueError):
+        pass
+    return []
+
+
+def _load_captured(hs_dir: str) -> list:
+    """BSSIDs with a captured handshake/PMKID awaiting cracking."""
+    try:
+        from ..model.result import CrackResult
+
+        return CrackResult.load_captured_bssids(hs_dir)
+    except Exception:
+        return []
+
+
+class ResultsScreen(Screen[None]):
+    """Prior work: already-cracked networks and captured handshakes to resume.
+
+    Reads ``cracked.json`` and the handshake directory (``hs/``) from the
+    current working directory — the same files the engine writes — so you can
+    pick up where a previous run left off (crack a saved handshake offline,
+    skip what is already done).
+    """
+
+    BINDINGS = [
+        ("escape", "close", "Close"),
+        ("q", "close", "Close"),
+        ("R", "close", "Close"),
+    ]
+
+    def compose(self) -> ComposeResult:
+        yield Header(show_clock=True)
+        with Vertical(id="results-wrap"):
+            yield Static("Previous results & captures", id="results-title")
+            yield Static("", id="results-summary")
+            yield Static("CRACKED NETWORKS", classes="section-title first")
+            yield DataTable(id="results-cracked", zebra_stripes=True)
+            yield Static("CAPTURED HANDSHAKES — crack offline to resume", classes="section-title")
+            yield DataTable(id="results-captured", zebra_stripes=True)
+            with Horizontal(classes="dialog-buttons"):
+                yield Button("Close", variant="primary", id="results-close")
+
+    def on_mount(self) -> None:
+        try:
+            from ..config import Configuration
+        except Exception:
+            Configuration = None
+        cracked_file = getattr(Configuration, "cracked_file", None) or "cracked.json"
+        hs_dir = getattr(Configuration, "wpa_handshake_dir", None) or "hs"
+        cracked = _load_cracked(cracked_file)
+        captured = _load_captured(hs_dir)
+        cracked_bssids = {str(c.get("bssid", "")).upper() for c in cracked}
+
+        ct = self.query_one("#results-cracked", DataTable)
+        ct.cursor_type = "row"
+        ct.add_column("SSID", width=26)
+        ct.add_column("BSSID", width=19)
+        ct.add_column("TYPE", width=8)
+        ct.add_column("KEY / PIN", width=30)
+        ct.add_column("DATE", width=20)
+        for c in cracked:
+            key = c.get("key") or c.get("psk") or c.get("pin") or c.get("password") or "—"
+            ct.add_row(
+                Text(str(c.get("essid") or "(hidden)"), style=TEXT),
+                Text(str(c.get("bssid", "")), style=MUTED),
+                Text(str(c.get("type", "")), style=FAINT),
+                Text(str(key), style=f"bold {GREEN}"),
+                Text(str(c.get("date", c.get("date_cracked", ""))), style=FAINT),
+            )
+
+        pt = self.query_one("#results-captured", DataTable)
+        pt.cursor_type = "row"
+        pt.add_column("BSSID", width=19)
+        pt.add_column("STATUS", width=40)
+        for bssid in captured:
+            done = bssid.upper() in cracked_bssids
+            pt.add_row(
+                Text(bssid, style=MUTED),
+                Text("already cracked" if done else "handshake saved — not yet cracked",
+                     style=GREEN if done else AMBER),
+            )
+
+        self.query_one("#results-summary", Static).update(
+            f"[{ACCENT}]{len(cracked)}[/] cracked  ·  "
+            f"[{ACCENT}]{len(captured)}[/] captured handshakes  ·  "
+            f"[{FAINT}]from {os.path.abspath('.')}[/]"
+        )
+        if not cracked and not captured:
+            self.query_one("#results-summary", Static).update(
+                f"[{FAINT}]No saved results yet. Captures land in ./hs and ./cracked.json.[/]"
+            )
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        self.dismiss(None)
 
     def action_close(self) -> None:
         self.dismiss(None)

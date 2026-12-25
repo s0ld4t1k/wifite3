@@ -1,28 +1,30 @@
-/* Wifite3 — graphite console with a single signal-amber accent.
+/* Wifite3 — phosphor-green console (Omarchy × cool-retro-term).
  *
- * The chrome stays neutral so the radio data carries the colour:
- * amber = live / selected, green = good outcome, red = broken or weak.
+ * The chrome glows a dim CRT green so the radio data carries the signal:
+ * amber = live / selected, bright green = good outcome, red = broken or weak.
+ * For the full CRT look (scanlines, glow, curvature) run it inside a
+ * terminal like cool-retro-term — Textual itself only paints the colours.
  */
 
 Screen {
-    background: #0c0f11;
-    color: #d7dee2;
+    background: #060b08;
+    color: #7fe3a6;
 }
 
 * {
     scrollbar-size-vertical: 1;
     scrollbar-size-horizontal: 1;
-    scrollbar-background: #0c0f11;
-    scrollbar-color: #2a3338;
-    scrollbar-color-hover: #3b474e;
+    scrollbar-background: #060b08;
+    scrollbar-color: #1f4630;
+    scrollbar-color-hover: #2a5c3c;
     scrollbar-color-active: #e0a64b;
 }
 
 /* -- frame ------------------------------------------------------------- */
 
 Header {
-    background: #0f1316;
-    color: #8b979d;
+    background: #0a120d;
+    color: #4f9e6f;
     height: 1;
 }
 
@@ -31,19 +33,19 @@ HeaderIcon {
 }
 
 HeaderTitle {
-    color: #8b979d;
+    color: #4f9e6f;
     text-style: none;
 }
 
 HeaderClock {
     background: transparent;
-    color: #5f6d74;
+    color: #357a4e;
     padding: 0 1;
 }
 
 Footer {
-    background: #0f1316;
-    color: #4e5b62;
+    background: #0a120d;
+    color: #2f6b45;
     height: 1;
 }
 
@@ -54,19 +56,19 @@ FooterKey {
 
 FooterKey > .footer-key--key {
     background: transparent;
-    color: #8b979d;
+    color: #4f9e6f;
     text-style: none;
     padding: 0 1;
 }
 
 FooterKey > .footer-key--description {
     background: transparent;
-    color: #4e5b62;
+    color: #2f6b45;
     padding: 0 1 0 0;
 }
 
 FooterKey:hover {
-    background: #161c1f;
+    background: #12201a;
 }
 
 /* -- shell ------------------------------------------------------------- */
@@ -80,8 +82,8 @@ FooterKey:hover {
     min-width: 33;
     max-width: 44;
     height: 1fr;
-    background: #0f1316;
-    border-right: vkey #1e262a;
+    background: #0a120d;
+    border-right: vkey #1b3a26;
     padding: 0 1 0 2;
 }
 
@@ -92,8 +94,8 @@ FooterKey:hover {
 #sidebar-actions {
     height: auto;
     dock: bottom;
-    background: #0f1316;
-    border-top: hkey #1e262a;
+    background: #0a120d;
+    border-top: hkey #1b3a26;
     padding-top: 1;
 }
 
@@ -101,13 +103,13 @@ FooterKey:hover {
     width: 1fr;
     height: 1fr;
     padding: 0 1;
-    background: #0c0f11;
+    background: #060b08;
 }
 
 /* -- sidebar content --------------------------------------------------- */
 
 .section-title {
-    color: #7d8a91;
+    color: #4f9e6f;
     text-style: bold;
     height: 1;
     margin-top: 2;
@@ -118,27 +120,27 @@ FooterKey:hover {
 }
 
 .field-label {
-    color: #7d8a91;
+    color: #4f9e6f;
     height: 1;
     margin-top: 1;
 }
 
 .hint {
-    color: #6f7c83;
+    color: #3f8a5c;
     height: auto;
     margin-bottom: 0;
 }
 
 #selection-info {
-    color: #6f7c83;
+    color: #3f8a5c;
     height: auto;
     margin-top: 2;
     padding-top: 1;
-    border-top: hkey #1a2125;
+    border-top: hkey #15291d;
 }
 
 #adapter-info {
-    color: #8b979d;
+    color: #4f9e6f;
     height: auto;
     padding-top: 1;
 }
@@ -171,11 +173,11 @@ FooterKey:hover {
 }
 
 #attack-options OptionToggle:hover {
-    background: #161c1f;
+    background: #12201a;
 }
 
 #attack-options OptionToggle:focus {
-    background: #1c2428;
+    background: #163024;
 }
 
 #opt-kill {
@@ -188,21 +190,21 @@ FooterKey:hover {
     margin-top: 1;
     padding: 0;
     background: transparent;
-    color: #6f7c83;
+    color: #3f8a5c;
     text-style: none;
     content-align: left middle;
 }
 
 #refresh-ifaces:hover {
     background: transparent;
-    color: #d7dee2;
+    color: #7fe3a6;
 }
 
 #sidebar-actions #scan {
     width: 100%;
     height: 1;
     background: #e0a64b;
-    color: #14181b;
+    color: #081007;
     text-style: bold;
     padding: 0 1;
 }
@@ -212,13 +214,13 @@ FooterKey:hover {
 }
 
 #sidebar-actions #scan.-scanning {
-    background: #241b19;
-    color: #d98a7c;
+    background: #241512;
+    color: #e8927f;
     text-style: none;
 }
 
 #sidebar-actions #scan.-scanning:hover {
-    background: #2e2320;
+    background: #2e1a16;
 }
 
 #sidebar-actions .action-row {
@@ -239,7 +241,7 @@ FooterKey:hover {
 
 #stats {
     height: 1;
-    background: #101518;
+    background: #0a120d;
     padding: 0 1;
 }
 
@@ -247,14 +249,14 @@ FooterKey:hover {
     width: 1fr;
     height: 1;
     content-align: left middle;
-    color: #8b979d;
+    color: #4f9e6f;
 }
 
 #stats-side {
     width: auto;
     height: 1;
     content-align: right middle;
-    color: #5f6d74;
+    color: #357a4e;
     padding-left: 2;
 }
 
@@ -276,28 +278,28 @@ FooterKey:hover {
 }
 
 #attack-top {
-    background: #171d21;
-    color: #b9c4c9;
+    background: #0d1711;
+    color: #8ff0bd;
 }
 
 #attack-top:hover {
-    background: #1c2428;
-    color: #eef2f4;
+    background: #163024;
+    color: #c8ffe0;
 }
 
 #attack-top.-armed {
-    background: #241f16;
+    background: #241a0e;
     color: #e0a64b;
 }
 
 #attack-top.-armed:hover {
-    background: #2e2719;
+    background: #2e2410;
     color: #efb75e;
 }
 
 #attack-top:disabled {
-    background: #101518;
-    color: #46535a;
+    background: #0a120d;
+    color: #2f6b45;
 }
 
 /* -- target table ------------------------------------------------------ */
@@ -312,7 +314,7 @@ FooterKey:hover {
     height: 1fr;
     layer: base;
     border: none;
-    background: #0c0f11;
+    background: #060b08;
 }
 
 #targets:focus {
@@ -325,7 +327,7 @@ FooterKey:hover {
     height: 1fr;
     layer: overlay;
     background: transparent;
-    color: #5f6d74;
+    color: #357a4e;
     content-align: center middle;
     text-align: center;
 }
@@ -333,51 +335,51 @@ FooterKey:hover {
 /* -- shared data tables ------------------------------------------------ */
 
 DataTable {
-    background: #0c0f11;
-    color: #d7dee2;
+    background: #060b08;
+    color: #7fe3a6;
 }
 
 DataTable > .datatable--header {
-    background: #0c0f11;
-    color: #6a777e;
+    background: #060b08;
+    color: #3f8a5c;
     text-style: bold;
 }
 
 DataTable > .datatable--header-cursor,
 DataTable > .datatable--header-hover {
-    background: #161c1f;
-    color: #d7dee2;
+    background: #12201a;
+    color: #7fe3a6;
 }
 
 DataTable > .datatable--even-row {
-    background: #0e1214;
+    background: #081008;
 }
 
 DataTable > .datatable--odd-row {
-    background: #0c0f11;
+    background: #060b08;
 }
 
 DataTable > .datatable--hover {
-    background: #161c1f;
+    background: #12201a;
 }
 
 DataTable > .datatable--cursor {
-    background: #1c2428;
-    color: #eef2f4;
+    background: #163024;
+    color: #c8ffe0;
     text-style: none;
 }
 
 DataTable > .datatable--fixed {
-    background: #101518;
-    color: #8b979d;
+    background: #0a120d;
+    color: #4f9e6f;
 }
 
 /* -- inspector --------------------------------------------------------- */
 
 #detail-wrap {
     height: 8;
-    background: #101518;
-    border-top: hkey #1e262a;
+    background: #0a120d;
+    border-top: hkey #1b3a26;
     padding: 1 1 0 1;
     margin-top: 1;
 }
@@ -391,24 +393,24 @@ DataTable > .datatable--fixed {
 #detail-side {
     width: 1fr;
     height: auto;
-    border-left: vkey #1e262a;
+    border-left: vkey #1b3a26;
     padding-left: 2;
-    color: #8b979d;
+    color: #4f9e6f;
     text-wrap: nowrap;
 }
 
 #activity {
     height: 1;
-    background: #0f1316;
-    color: #4e5b62;
+    background: #0a120d;
+    color: #2f6b45;
     padding: 0 1;
 }
 
 /* -- base widgets ------------------------------------------------------ */
 
 Button {
-    background: #171d21;
-    color: #c4ced2;
+    background: #0d1711;
+    color: #8ff0bd;
     border: none;
     height: 1;
     min-width: 0;
@@ -419,16 +421,16 @@ Button {
 }
 
 Button:hover {
-    background: #20282c;
+    background: #184028;
 }
 
 Button:focus {
-    background-tint: #ffffff 6%;
+    background-tint: #e9fff2 6%;
 }
 
 Button.-primary {
     background: #e0a64b;
-    color: #14181b;
+    color: #081007;
     text-style: bold;
 }
 
@@ -437,17 +439,17 @@ Button.-primary:hover {
 }
 
 Button.-success {
-    background: #85b07a;
-    color: #14181b;
+    background: #7dfcad;
+    color: #081007;
 }
 
 Button.-success:hover {
-    background: #98bf8c;
+    background: #9dffc6;
 }
 
 Button.-warning {
     background: #d9b164;
-    color: #14181b;
+    color: #081007;
 }
 
 Button.-warning:hover {
@@ -455,68 +457,68 @@ Button.-warning:hover {
 }
 
 Button.-error {
-    background: #cf7365;
-    color: #14181b;
+    background: #e0705c;
+    color: #081007;
 }
 
 Button.-error:hover {
-    background: #d98a7c;
+    background: #e8927f;
 }
 
 Button:disabled {
-    background: #14181b;
-    color: #4a565c;
+    background: #081007;
+    color: #2f6b45;
     text-style: none;
 }
 
 Input {
-    background: #141a1d;
+    background: #0d1711;
     border: none;
-    color: #d7dee2;
+    color: #7fe3a6;
     height: 1;
     padding: 0 1;
 }
 
 Input:focus {
-    background: #1c2428;
+    background: #163024;
     border: none;
 }
 
 Input > .input--placeholder {
-    color: #4e5b62;
+    color: #2f6b45;
 }
 
 Input > .input--selection {
-    background: #2c373d;
-    color: #eef2f4;
+    background: #1f4630;
+    color: #c8ffe0;
 }
 
 Select {
-    background: #0f1316;
+    background: #0a120d;
     border: none;
-    color: #d7dee2;
+    color: #7fe3a6;
 }
 
 Select > SelectCurrent {
-    background: #141a1d;
+    background: #0d1711;
     border: none;
-    color: #d7dee2;
+    color: #7fe3a6;
     height: 1;
     padding: 0 1;
 }
 
 Select > SelectCurrent:hover {
-    background: #1a2125;
+    background: #15291d;
 }
 
 Select:focus > SelectCurrent {
-    background: #1c2428;
+    background: #163024;
     border: none;
-    color: #eef2f4;
+    color: #c8ffe0;
 }
 
 Select > SelectCurrent .arrow {
-    color: #5f6d74;
+    color: #357a4e;
 }
 
 Select:focus > SelectCurrent .arrow {
@@ -524,38 +526,38 @@ Select:focus > SelectCurrent .arrow {
 }
 
 SelectOverlay {
-    background: #141a1d;
-    border: round #2a3338;
+    background: #0d1711;
+    border: round #1f4630;
 }
 
 SelectOverlay > .option-list--option {
-    background: #141a1d;
-    color: #d7dee2;
+    background: #0d1711;
+    color: #7fe3a6;
     padding: 0 1;
 }
 
 SelectOverlay > .option-list--option-highlighted {
-    background: #263036;
-    color: #eef2f4;
+    background: #1b3a26;
+    color: #c8ffe0;
 }
 
 SelectOverlay > .option-list--option-hover {
-    background: #1d262b;
+    background: #163024;
 }
 
 /* -- modals ------------------------------------------------------------ */
 
 ModalScreen {
     align: center middle;
-    background: #050708 70%;
+    background: #040806 70%;
 }
 
 #confirm-dialog,
 #input-dialog,
 #details-dialog,
 #help-dialog {
-    background: #12171a;
-    border: round #2a3338;
+    background: #0c160f;
+    border: round #1f4630;
     padding: 1 2;
     height: auto;
 }
@@ -576,7 +578,7 @@ ModalScreen {
 
 #confirm-label,
 #input-label {
-    color: #d7dee2;
+    color: #7fe3a6;
     height: auto;
     margin-bottom: 1;
 }
@@ -593,8 +595,8 @@ ModalScreen {
 #details-clients {
     height: auto;
     max-height: 14;
-    border-top: hkey #1e262a;
-    background: #0c0f11;
+    border-top: hkey #1b3a26;
+    background: #060b08;
     margin-top: 1;
 }
 
@@ -628,20 +630,20 @@ ModalScreen {
 
 #attack-head {
     height: auto;
-    border-bottom: hkey #1e262a;
-    background: #0c0f11;
+    border-bottom: hkey #1b3a26;
+    background: #060b08;
     padding: 0 1 1 1;
     margin-bottom: 1;
 }
 
 #attack-title {
-    color: #eef2f4;
+    color: #c8ffe0;
     text-style: bold;
     height: 1;
 }
 
 #attack-subtitle {
-    color: #5f6d74;
+    color: #357a4e;
     height: 1;
 }
 
@@ -653,22 +655,22 @@ ModalScreen {
 #attack-targets {
     height: auto;
     max-height: 10;
-    background: #0c0f11;
+    background: #060b08;
     border: none;
 }
 
 #attack-log-wrap {
     height: 1fr;
-    border-top: hkey #1e262a;
-    background: #0c0f11;
+    border-top: hkey #1b3a26;
+    background: #060b08;
     margin-top: 1;
     padding: 0 1;
 }
 
 #attack-log {
     height: 1fr;
-    background: #0c0f11;
-    color: #b9c4c9;
+    background: #060b08;
+    color: #8ff0bd;
 }
 
 #attack-log-wrap .section-title,
@@ -684,7 +686,7 @@ ModalScreen {
 }
 
 #doctor-title {
-    color: #eef2f4;
+    color: #c8ffe0;
     text-style: bold;
     height: 1;
 }
@@ -692,15 +694,49 @@ ModalScreen {
 #doctor-summary {
     height: auto;
     min-height: 1;
-    color: #8b979d;
+    color: #4f9e6f;
     margin-bottom: 1;
 }
 
 #doctor-table {
     height: 1fr;
     border: none;
-    border-top: hkey #1e262a;
-    background: #0c0f11;
+    border-top: hkey #1b3a26;
+    background: #060b08;
+}
+
+/* -- results / resume -------------------------------------------------- */
+
+#results-wrap {
+    height: 1fr;
+    padding: 1 2;
+}
+
+#results-title {
+    color: #c8ffe0;
+    text-style: bold;
+    height: 1;
+}
+
+#results-summary {
+    height: auto;
+    min-height: 1;
+    color: #4f9e6f;
+    margin-bottom: 1;
+}
+
+#results-cracked {
+    height: 1fr;
+    border: none;
+    border-top: hkey #1b3a26;
+    background: #060b08;
+}
+
+#results-captured {
+    height: 1fr;
+    border: none;
+    border-top: hkey #1b3a26;
+    background: #060b08;
 }
 
 /* -- progress bar ------------------------------------------------------ */
@@ -712,15 +748,15 @@ Bar {
 
 Bar > .bar--bar {
     color: #e0a64b;
-    background: #1e262a;
+    background: #1b3a26;
 }
 
 Bar > .bar--complete {
-    color: #85b07a;
-    background: #1e262a;
+    color: #7dfcad;
+    background: #1b3a26;
 }
 
 Bar > .bar--indeterminate {
     color: #e0a64b;
-    background: #1e262a;
+    background: #1b3a26;
 }

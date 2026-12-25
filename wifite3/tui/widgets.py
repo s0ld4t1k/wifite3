@@ -14,18 +14,19 @@ from textual.widgets import DataTable, Static
 
 from ..model.target import WPSState
 
-# A quiet graphite palette. Colour is signal: amber for live/selected,
-# green for a good outcome, red for a broken or weak one.
-TEXT = "#d7dee2"
-BRIGHT = "#eef2f4"
-MUTED = "#8b979d"
-FAINT = "#5f6d74"
-DIM = "#46535a"
+# Phosphor-green console palette (Omarchy × cool-retro-term). Colour is
+# signal: amber for live/selected, green for a good outcome, red for a
+# broken or weak one; the chrome glows a dim CRT green.
+TEXT = "#7fe3a6"
+BRIGHT = "#c8ffe0"
+MUTED = "#4f9e6f"
+FAINT = "#357a4e"
+DIM = "#2f6b45"
 ACCENT = "#e0a64b"
-GREEN = "#85b07a"
-RED = "#cf7365"
+GREEN = "#7dfcad"
+RED = "#e0705c"
 AMBER = "#d9b164"
-STEEL = "#7f9fb0"
+STEEL = "#4f9e6f"
 
 ENC_STYLES = {
     "WPA3": f"bold {GREEN}",

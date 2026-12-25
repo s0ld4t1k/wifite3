@@ -24,17 +24,8 @@ class AttackWPS(Attack):
         self.pixie_dust = pixie_dust
         self.null_pin = null_pin
         
-        # Initialize TUI view if in TUI mode
+        # The engine runs headless; the Textual app owns the screen.
         self.view = None
-        if OutputManager.is_tui_mode():
-            try:
-                from ..ui.attack_view import WPSAttackView
-                self.view = WPSAttackView(OutputManager.get_controller(), target)
-                if pixie_dust:
-                    self.view.set_pixie_dust_mode(True)
-            except Exception:
-                # If TUI initialization fails, continue without it
-                self.view = None
 
     def run(self):
         """ Run all WPS-related attacks """

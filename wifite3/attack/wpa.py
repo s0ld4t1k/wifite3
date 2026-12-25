@@ -64,13 +64,6 @@ class AttackWPA(Attack):
 
         # Initialize TUI view if in TUI mode
         self.view = None
-        if OutputManager.is_tui_mode():
-            try:
-                from ..ui.attack_view import WPAAttackView
-                self.view = WPAAttackView(OutputManager.get_controller(), target)
-            except Exception:
-                # If TUI initialization fails, continue without it
-                self.view = None
 
     @contextmanager
     def _error_recovery_context(self, operation_name: str):

@@ -51,15 +51,7 @@ class AttackWPA3SAE(Attack):
         self.attack_strategy = None
         self.downgrade_success = False
 
-        # Initialize TUI view if in TUI mode
         self.view = None
-        if OutputManager.is_tui_mode():
-            try:
-                from ..ui.attack_view import WPA3AttackView
-                self.view = WPA3AttackView(OutputManager.get_controller(), target)
-            except Exception:
-                # If TUI initialization fails, continue without it
-                self.view = None
 
     def run(self):
         """

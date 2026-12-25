@@ -6,11 +6,14 @@ wifite3/
 ├── bridge.py         # движок <-> TUI: вывод, ввод, скан, атака, cleanup
 ├── system.py         # Linux: дистрибутив, адаптеры, iw/airmon данные
 ├── doctor.py         # проверки и команды установки
-├── tui/
+├── tui/              # ЕДИНСТВЕННЫЙ интерактивный UI (Textual)
 │   ├── app.py        # главный Textual App: dashboard, selection
 │   ├── screens.py    # AttackScreen, DoctorScreen, модалки
-│   ├── widgets.py    # форматирование целей, таблица
-│   └── theme.tcss    # тёмная тема
+│   ├── widgets.py    # форматирование целей, палитра (phosphor green)
+│   └── theme.tcss    # тема Omarchy × cool-retro-term
+├── ui/
+│   ├── classic.py    # классический текстовый вывод движка (не TUI)
+│   └── __init__.py
 ├── attack/           # Wifite2: WPA/WEP/WPS/PMKID/WPA3/OWE/EvilTwin
 ├── tools/            # Wifite2: airmon/airodump/reaver/hashcat/...
 ├── util/             # Wifite2: scanner, session, crack, process, ...
@@ -76,3 +79,12 @@ PMKID → deauth → handshake → cracking, обновляет статусы �
   `wifite3.`.
 - `--classic` вызывает `wifite3.wifite.main()` — тот же код, что и раньше,
   включая все флаги, сессии, updater и cleanup.
+
+## Один интерфейс
+
+Раньше в проекте жили ДВА TUI: Textual (`tui/`) и второй rich-based
+(`ui/tui.py` + `*_view.py`), вшитый в движок через `OutputManager.use_tui`.
+Это дублировало логику и путало. Теперь интерактивный интерфейс один —
+Textual (`tui/`). Движок всегда выдаёт классический текст (`ui/classic.py`),
+а Textual-слой перехватывает его через `bridge.py`. Флаг `--tui` оставлен
+как no-op для совместимости; `OutputManager.is_tui_mode()` всегда `False`.

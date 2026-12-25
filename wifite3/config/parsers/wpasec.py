@@ -64,11 +64,7 @@ def parse_wpasec_args(cls, args):
 
 
 def parse_tui_args(cls, args):
-    """Parse TUI-related arguments"""
-    if args.use_tui:
-        cls.use_tui = True
-        Color.pl('{+} {C}option:{W} using {G}interactive TUI mode{W}')
-    elif args.no_tui:
-        cls.use_tui = False
-        Color.pl('{+} {C}option:{W} using {G}classic text mode{W}')
-    # If neither flag is set, use_tui remains False (classic mode is default)
+    """The engine is classic-text only now; the TUI is the Textual app."""
+    cls.use_tui = False
+    if getattr(args, 'use_tui', False):
+        Color.pl('{!} {O}option:{W} --tui is deprecated; run {G}wifite3{W} (no args) for the TUI')

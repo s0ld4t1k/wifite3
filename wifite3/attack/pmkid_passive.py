@@ -50,12 +50,8 @@ def _networks_text(value):
     """Render the network count without pretending unknown means zero."""
     return 'n/a' if value is None else str(value)
 
-# TUI imports (optional)
-try:
-    from ..ui.attack_view import PassivePMKIDAttackView
-    TUI_AVAILABLE = True
-except ImportError:
-    TUI_AVAILABLE = False
+# The in-engine rich TUI was removed; the interface is the Textual app.
+TUI_AVAILABLE = False
 
 
 class AttackPassivePMKID:
@@ -100,14 +96,9 @@ class AttackPassivePMKID:
             'duration_seconds': 0         # Total capture duration
         }
 
-        # TUI support
+        # TUI support (the in-engine rich view was removed; stays None)
         self.tui_controller = tui_controller
         self.tui_view = None
-        if tui_controller and TUI_AVAILABLE:
-            self.tui_view = PassivePMKIDAttackView(tui_controller)
-            self.tui_view.set_extraction_interval(Configuration.pmkid_passive_interval)
-            self.tui_view.set_duration_limit(Configuration.pmkid_passive_duration)
-            self.tui_view.set_capture_file_path(self.pcapng_file)
 
     def validate_dependencies(self):
         """

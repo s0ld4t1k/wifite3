@@ -47,15 +47,7 @@ class AttackPMKID(Attack):
         self.crack_error_reason = ''
         self.timer = None
 
-        # Initialize TUI view if in TUI mode
         self.view = None
-        if OutputManager.is_tui_mode():
-            try:
-                from ..ui.attack_view import PMKIDAttackView
-                self.view = PMKIDAttackView(OutputManager.get_controller(), target)
-            except Exception:
-                # If TUI initialization fails, continue without it
-                self.view = None
 
     @staticmethod
     def get_existing_pmkid_file(bssid):
