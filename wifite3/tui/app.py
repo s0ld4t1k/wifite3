@@ -13,6 +13,7 @@ from textual import work
 from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Grid, Horizontal, Vertical, VerticalScroll
+from textual.css.query import NoMatches
 from textual.widgets import (
     Button,
     DataTable,
@@ -277,7 +278,7 @@ class Wifite3App(App[None]):
         graceful_cleanup(restore_interface=not self.demo)
 
     def _install_theme(self) -> None:
-        """Register the graphite/amber palette with Textual's theme system."""
+        """Register the phosphor-green (Omarchy × cool-retro-term) palette."""
         if Theme is None:
             return
         try:
@@ -285,15 +286,15 @@ class Wifite3App(App[None]):
                 Theme(
                     name="wifite3",
                     primary="#e0a64b",
-                    secondary="#7f9fb0",
+                    secondary="#4f9e6f",
                     warning="#d9b164",
-                    error="#cf7365",
-                    success="#85b07a",
+                    error="#e0705c",
+                    success="#7dfcad",
                     accent="#e0a64b",
-                    foreground="#d7dee2",
-                    background="#0c0f11",
-                    surface="#12171a",
-                    panel="#171d21",
+                    foreground="#7fe3a6",
+                    background="#060b08",
+                    surface="#0c160f",
+                    panel="#0d1711",
                     dark=True,
                 )
             )
@@ -843,9 +844,18 @@ class Wifite3App(App[None]):
             pass
 
     def _tick(self) -> None:
-        if self.scanning:
-            self._update_stats()
-        self._update_detail()
+        # The timer keeps firing while a modal or the attack screen is on top,
+        # and once more during shutdown, when the dashboard widgets this touches
+        # are not in the active screen. Querying them then raises NoMatches, so
+        # skip the tick unless the dashboard is the live screen.
+        if len(self.screen_stack) > 1:
+            return
+        try:
+            if self.scanning:
+                self._update_stats()
+            self._update_detail()
+        except NoMatches:
+            pass
 
     # -- demo ------------------------------------------------------------- #
 
